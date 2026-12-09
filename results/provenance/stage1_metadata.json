@@ -1,0 +1,16 @@
+{
+  "stage": "stage1_metadata",
+  "snapshot": "2026-12-09",
+  "git_commit": "unknown",
+  "config_hash": "a936d721e648",
+  "python": "3.12.16",
+  "platform": "macOS-26.6.1-arm64-arm-64bit",
+  "started_utc": "2026-12-09T16:37:42+00:00",
+  "row_count_failures": 200,
+  "n_portals": 20,
+  "n_on_socrata": 9,
+  "n_assets": 9497,
+  "n_columns": 101874,
+  "runtime_s": 769.74,
+  "finished_utc": "2026-12-09T16:50:32+00:00"
+}

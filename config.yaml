@@ -1,0 +1,84 @@
+# Open City Census: pipeline configuration.
+# Every stage reads this file; its hash is stored in each stage's provenance record.
+
+# Snapshot id. All raw downloads and outputs go under data/snapshot=<snapshot>/.
+# Set to a fixed date (e.g. "2026-12-09") to rerun against a stored snapshot.
+snapshot: "2026-12-09"
+
+# The 20 cities of Barbosa et al. (2014), from metadata/urls.txt in
+# ViDA-NYU/urban-data-study, with their 2013 dataset counts (Table 1 of the paper).
+# `aliases` are other host names the portal is known to use today; the crawler
+# tries the 2014 host first, then any redirect target, then the aliases.
+cities:
+  - {key: redmond,     name: "Redmond, WA",        host_2014: data.redmond.gov,         datasets_2013: 9,    aliases: []}
+  - {key: deleon,      name: "De Leon, TX",        host_2014: data.cityofdeleon.org,    datasets_2013: 12,   aliases: []}
+  - {key: wellington,  name: "Wellington, FL",     host_2014: data.wellingtonfl.gov,    datasets_2013: 30,   aliases: []}
+  - {key: slc,         name: "Salt Lake City, UT", host_2014: data.slcgov.com,          datasets_2013: 39,   aliases: [opendata.utah.gov]}
+  - {key: madison,     name: "Madison, WI",        host_2014: data.cityofmadison.com,   datasets_2013: 58,   aliases: []}
+  - {key: nola,        name: "New Orleans, LA",    host_2014: data.nola.gov,            datasets_2013: 66,   aliases: []}
+  - {key: honolulu,    name: "Honolulu, HI",       host_2014: data.honolulu.gov,        datasets_2013: 66,   aliases: []}
+  - {key: weatherford, name: "Weatherford, TX",    host_2014: data.weatherfordtx.gov,   datasets_2013: 71,   aliases: []}
+  - {key: somerville,  name: "Somerville, MA",     host_2014: data.somervillema.gov,    datasets_2013: 81,   aliases: []}
+  - {key: oakland,     name: "Oakland, CA",        host_2014: data.oaklandnet.com,      datasets_2013: 98,   aliases: [data.oaklandca.gov]}
+  - {key: austin,      name: "Austin, TX",         host_2014: data.austintexas.gov,     datasets_2013: 216,  aliases: []}
+  - {key: boston,      name: "Boston, MA",         host_2014: data.cityofboston.gov,    datasets_2013: 355,  aliases: [data.boston.gov]}
+  - {key: edmonton,    name: "Edmonton, AB",       host_2014: data.edmonton.ca,         datasets_2013: 395,  aliases: []}
+  - {key: raleigh,     name: "Raleigh, NC",        host_2014: data.raleighnc.gov,       datasets_2013: 503,  aliases: []}
+  - {key: sf,          name: "San Francisco, CA",  host_2014: data.sfgov.org,           datasets_2013: 682,  aliases: [data.sf.gov]}
+  - {key: baltimore,   name: "Baltimore, MD",      host_2014: data.baltimorecity.gov,   datasets_2013: 843,  aliases: []}
+  - {key: chicago,     name: "Chicago, IL",        host_2014: data.cityofchicago.org,   datasets_2013: 954,  aliases: []}
+  - {key: seattle,     name: "Seattle, WA",        host_2014: data.seattle.gov,         datasets_2013: 1044, aliases: []}
+  - {key: kcmo,        name: "Kansas City, MO",    host_2014: data.kcmo.org,            datasets_2013: 1132, aliases: []}
+  - {key: nyc,         name: "New York City, NY",  host_2014: nycopendata.socrata.com,  datasets_2013: 2411, aliases: [data.cityofnewyork.us]}
+
+http:
+  # Optional Socrata app token (raises rate limits). Read from this env var.
+  app_token_env: SOCRATA_APP_TOKEN
+  timeout_s: 60
+  max_retries: 5
+  threads: 8
+
+stage1_metadata:
+  page_size: 100
+  # Count rows of every tabular dataset (one SoQL count(*) per dataset).
+  count_rows: true
+
+stage2_download:
+  city: nyc
+  # Random (seeded) sample of tabular, non-derived NYC datasets to download.
+  max_datasets: 400
+  # Datasets with at most this many rows are downloaded whole; larger ones are
+  # sampled as `sample_chunks` random chunks of `chunk_rows` rows each.
+  max_rows: 50000
+  sample_chunks: 5
+  chunk_rows: 10000
+  seed: 42
+
+stage3_profile:
+  # Rows per dataset fed to the profilers (regex detectors use all downloaded rows).
+  datamart_sample_rows: 5000
+  use_datamart_profiler: true
+  spark_master: "local[2]"   # override with --master yarn on Dataproc
+
+stage4_types:
+  llm_model: claude-haiku-5-5   # small model, as in the proposal (cost)
+  llm_columns: 200              # seeded sample of columns sent to the LLM
+  values_per_column: 15
+  seed: 7
+
+stage5_joins:
+  # Candidate join columns: at least this many distinct values ...
+  min_distinct: 10
+  # ... and at most this share of null cells.
+  max_null_share: 0.5
+  max_distinct_per_column: 100000
+  num_perm: 128
+  containment_threshold: 0.8
+  lsh_num_part: 16
+  # Column pairs from the same dataset are not join candidates.
+  exclude_same_dataset: true
+
+evaluation:
+  type_label_sample: 200
+  join_label_sample: 200
+  seed: 11

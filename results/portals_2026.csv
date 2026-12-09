@@ -1,0 +1,21 @@
+key,name,host_2014,datasets_2013,redirect_url,http_status,host_2026,platform,status,catalog_assets
+redmond,"Redmond, WA",data.redmond.gov,9,https://www.socrata.com/,404.0,www.socrata.com,Socrata (not listed in catalog),left Socrata,
+deleon,"De Leon, TX",data.cityofdeleon.org,12,error: ConnectionError,,,none,offline,
+wellington,"Wellington, FL",data.wellingtonfl.gov,30,error: ConnectionError,,,none,offline,
+slc,"Salt Lake City, UT",data.slcgov.com,39,error: ConnectionError,,,none,offline,
+madison,"Madison, WI",data.cityofmadison.com,58,https://data-cityofmadison.opendata.arcgis.com/,200.0,data-cityofmadison.opendata.arcgis.com,ArcGIS Hub,left Socrata,
+nola,"New Orleans, LA",data.nola.gov,66,https://datadriven.nola.gov/home/,200.0,datadriven.nola.gov,unknown,left Socrata,
+honolulu,"Honolulu, HI",data.honolulu.gov,66,https://data.honolulu.gov:443/,200.0,data.honolulu.gov,Socrata,on Socrata,95.0
+weatherford,"Weatherford, TX",data.weatherfordtx.gov,71,error: ConnectionError,,,none,offline,
+somerville,"Somerville, MA",data.somervillema.gov,81,https://data.somervillema.gov:443/,200.0,data.somervillema.gov,Socrata,on Socrata,55.0
+oakland,"Oakland, CA",data.oaklandnet.com,98,https://data.oaklandca.gov/,200.0,data.oaklandca.gov,Socrata,on Socrata,739.0
+austin,"Austin, TX",data.austintexas.gov,216,https://data.austintexas.gov:443/,200.0,data.austintexas.gov,Socrata,on Socrata,2169.0
+boston,"Boston, MA",data.cityofboston.gov,355,https://www.boston.gov/,200.0,data.boston.gov,CKAN,left Socrata,
+edmonton,"Edmonton, AB",data.edmonton.ca,395,https://data.edmonton.ca:443/,200.0,data.edmonton.ca,Socrata,on Socrata,2096.0
+raleigh,"Raleigh, NC",data.raleighnc.gov,503,https://data.raleighnc.gov/,200.0,data.raleighnc.gov,ArcGIS Hub,left Socrata,
+sf,"San Francisco, CA",data.sfgov.org,682,https://data.sf.gov,200.0,data.sf.gov,Socrata,on Socrata,1233.0
+baltimore,"Baltimore, MD",data.baltimorecity.gov,843,https://data.baltimorecity.gov/,200.0,data.baltimorecity.gov,ArcGIS Hub,left Socrata,
+chicago,"Chicago, IL",data.cityofchicago.org,954,https://data.cityofchicago.org:443/,200.0,data.cityofchicago.org,Socrata,on Socrata,2047.0
+seattle,"Seattle, WA",data.seattle.gov,1044,https://data.seattle.gov:443/,200.0,data.seattle.gov,Socrata,on Socrata,692.0
+kcmo,"Kansas City, MO",data.kcmo.org,1132,https://data.kcmo.org:443/,200.0,data.kcmo.org,Socrata,on Socrata,371.0
+nyc,"New York City, NY",nycopendata.socrata.com,2411,https://www.nyc.gov/opendata,200.0,data.cityofnewyork.us,unknown,left Socrata,

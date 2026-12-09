@@ -1,0 +1,32 @@
+# Numbers reported by Barbosa, Pham, Silva, Vieira, Freire.
+# "Structured Open Urban Data: Understanding the Landscape". Big Data 2(3), 2014.
+# Data collected in October 2013. Per-city counts are in config.yaml (Table 1).
+
+total_datasets: 9066          # sum of Table 1 ("over 9,000")
+total_size_gb: 70             # "around 70GB for all cities"
+pct_tabular: 75               # Fig. 2: 75% tabular; pdf 10.6%, zip 8.7%
+spearman_datasets_vs_population: 0.81
+
+# Table 2: table size distribution (% of tables by number of records)
+table_size_distribution_pct:
+  "0-1K": 65.3
+  "1K-10K": 17.0
+  "10K-100K": 11.7
+  "100K-1M": 5.5
+  "1M-10M": 0.3
+  "10M+": 0.0
+
+pct_tables_views_gt_100: 43       # "Almost 43% ... visited more than 100 times"
+pct_tables_downloads_lt_100: 87   # "Almost 87% of tables were downloaded less than 100 times"
+pct_tables_never_modified_30d: 71 # Fig. 8: monitored daily Oct 1-30, 2013
+pct_tables_changed_daily: 2.5
+pct_tables_under_20_attributes: 80  # "more than 80% ... fewer than 20 attributes"
+pct_tables_sparseness_0_to_0.1: 63  # Fig. 13
+pct_tables_informativeness_gt_0.8: 76
+
+# Fig. 10: % of initial HAC clusters remaining at similarity 1
+pct_clusters_remaining_at_sim1:
+  boston: 83
+  raleigh: 11.5
+  baltimore: 38
+  nyc: 46
