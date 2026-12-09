@@ -243,7 +243,7 @@ def main(argv=None):
     assets = pd.read_parquet(snap / "metadata" / "assets.parquet")
     columns = pd.read_parquet(snap / "metadata" / "columns.parquet")
     prof = pd.read_parquet(snap / "profile" / "column_profile.parquet")
-    values = pd.read_parquet(snap / "profile" / "column_values.parquet")
+    values = pd.read_parquet(snap / "profile" / "column_values")
     out = snap / "joins"
     out.mkdir(exist_ok=True)
     rd = results_dir()
@@ -253,7 +253,7 @@ def main(argv=None):
         from pyspark.sql import SparkSession
         spark = (SparkSession.builder.appName("occ-stage5-joins")
                  .master(args.master or cfg["stage3_profile"]["spark_master"])
-                 .config("spark.driver.memory", "4g").getOrCreate())
+                 .config("spark.driver.memory", "6g").config("spark.driver.maxResultSize", "2g").getOrCreate())
 
     with provenance(cfg, "stage5_joins", n_candidate_columns=len(values)) as prov:
         clusters, joinable = part_a(assets, columns)

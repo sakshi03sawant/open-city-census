@@ -1,0 +1,4 @@
+method,candidate_pairs,exact_containment_ge_t,pct_confirmed_by_values
+name (2014),8704,2662,30.6
+value containment (LSH Ensemble),26869,12959,48.2
+normalized values,31750,13985,44.0

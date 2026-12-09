@@ -1,0 +1,12 @@
+type,n,share
+dataset,7067,0.5503
+map,1575,0.1226
+filter,1037,0.0807
+chart,801,0.0624
+file,796,0.062
+story,605,0.0471
+federated_href,490,0.0382
+href,267,0.0208
+measure,195,0.0152
+calendar,5,0.0004
+visualization,5,0.0004

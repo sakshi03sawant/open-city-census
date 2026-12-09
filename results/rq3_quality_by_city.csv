@@ -1,0 +1,12 @@
+city,tables,pct_no_usable_description,pct_with_claimed_frequency,pct_stale_vs_claim,median_days_since_update,pct_not_updated_30d
+austin,668,10.5,43.3,13.5,450.5,63.6
+chicago,928,2.8,45.5,71.1,2379.5,85.7
+edmonton,1426,4.5,35.1,10.6,1778.0,68.0
+honolulu,46,78.3,65.2,83.3,1316.0,89.1
+kcmo,193,29.5,19.7,76.3,1964.0,95.9
+nola,210,18.1,8.6,66.7,631.0,79.0
+nyc,2426,13.6,40.5,27.5,1084.0,80.1
+oakland,313,47.3,4.5,0.0,3071.0,92.3
+seattle,148,8.8,70.3,26.9,49.0,53.4
+sf,674,5.2,45.4,26.1,476.0,64.7
+somerville,35,2.9,0.0,0.0,378.0,80.0

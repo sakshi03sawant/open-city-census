@@ -110,10 +110,10 @@ def main(argv=None):
                 llm_types.append(None)
                 continue
             else:
-                if client is None:
-                    import anthropic
-                    client = anthropic.Anthropic()
                 try:
+                    if client is None:
+                        import anthropic
+                        client = anthropic.Anthropic()
                     res = annotate(client, s4["llm_model"], prompt)
                 except Exception as e:  # missing credentials, network, rate limit
                     print(f"  LLM call failed ({type(e).__name__}: {e}); continuing without LLM types")

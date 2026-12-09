@@ -1,0 +1,21 @@
+key,name,host_2014,datasets_2013,redirect_url,http_status,host_2026,platform,status,catalog_assets,assets_2026,datasets_2026,base_tables_2026,derived_views_2026,total_rows_2026,growth_factor_assets,growth_factor_tables
+redmond,"Redmond, WA",data.redmond.gov,9,https://www.socrata.com/,404.0,www.socrata.com,Socrata (not listed in catalog),left Socrata,,,,,,,,
+deleon,"De Leon, TX",data.cityofdeleon.org,12,error: ConnectionError,,,none,offline,,,,,,,,
+wellington,"Wellington, FL",data.wellingtonfl.gov,30,error: ConnectionError,,,none,offline,,,,,,,,
+slc,"Salt Lake City, UT",data.slcgov.com,39,error: ConnectionError,,,none,offline,,,,,,,,
+madison,"Madison, WI",data.cityofmadison.com,58,https://data-cityofmadison.opendata.arcgis.com/,200.0,data-cityofmadison.opendata.arcgis.com,ArcGIS Hub,left Socrata,,,,,,,,
+nola,"New Orleans, LA",data.nola.gov,66,https://datadriven.nola.gov/home/,200.0,data.nola.gov,Socrata,on Socrata,299.0,299.0,210.0,210.0,60.0,27340190.0,4.53,3.18
+honolulu,"Honolulu, HI",data.honolulu.gov,66,https://data.honolulu.gov:443/,200.0,data.honolulu.gov,Socrata,on Socrata,95.0,95.0,46.0,46.0,14.0,724844.0,1.44,0.7
+weatherford,"Weatherford, TX",data.weatherfordtx.gov,71,error: ConnectionError,,,none,offline,,,,,,,,
+somerville,"Somerville, MA",data.somervillema.gov,81,https://data.somervillema.gov:443/,200.0,data.somervillema.gov,Socrata,on Socrata,55.0,55.0,35.0,35.0,1.0,2230095.0,0.68,0.43
+oakland,"Oakland, CA",data.oaklandnet.com,98,https://data.oaklandca.gov/,200.0,data.oaklandca.gov,Socrata,on Socrata,739.0,739.0,313.0,313.0,309.0,15577466.0,7.54,3.19
+austin,"Austin, TX",data.austintexas.gov,216,https://data.austintexas.gov:443/,200.0,data.austintexas.gov,Socrata,on Socrata,2169.0,2169.0,668.0,668.0,871.0,1650853518.0,10.04,3.09
+boston,"Boston, MA",data.cityofboston.gov,355,https://www.boston.gov/,200.0,data.boston.gov,CKAN,left Socrata,,,,,,,,
+edmonton,"Edmonton, AB",data.edmonton.ca,395,https://data.edmonton.ca:443/,200.0,data.edmonton.ca,Socrata,on Socrata,2096.0,2096.0,1426.0,1426.0,609.0,931590073.0,5.31,3.61
+raleigh,"Raleigh, NC",data.raleighnc.gov,503,https://data.raleighnc.gov/,200.0,data.raleighnc.gov,ArcGIS Hub,left Socrata,,,,,,,,
+sf,"San Francisco, CA",data.sfgov.org,682,https://data.sf.gov,200.0,data.sf.gov,Socrata,on Socrata,1231.0,1233.0,674.0,674.0,521.0,1655994906.0,1.81,0.99
+baltimore,"Baltimore, MD",data.baltimorecity.gov,843,https://data.baltimorecity.gov/,200.0,data.baltimorecity.gov,ArcGIS Hub,left Socrata,,,,,,,,
+chicago,"Chicago, IL",data.cityofchicago.org,954,https://data.cityofchicago.org:443/,200.0,data.cityofchicago.org,Socrata,on Socrata,2047.0,2047.0,928.0,928.0,910.0,677144857.0,2.15,0.97
+seattle,"Seattle, WA",data.seattle.gov,1044,https://data.seattle.gov:443/,200.0,data.seattle.gov,Socrata,on Socrata,692.0,692.0,148.0,148.0,25.0,2738341262.0,0.66,0.14
+kcmo,"Kansas City, MO",data.kcmo.org,1132,https://data.kcmo.org:443/,200.0,data.kcmo.org,Socrata,on Socrata,371.0,371.0,193.0,193.0,161.0,10367587.0,0.33,0.17
+nyc,"New York City, NY",nycopendata.socrata.com,2411,https://www.nyc.gov/opendata,200.0,nycopendata.socrata.com,Socrata,on Socrata,3047.0,3047.0,2426.0,2426.0,315.0,1911382927.0,1.26,1.01

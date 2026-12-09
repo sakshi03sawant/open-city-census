@@ -1,0 +1,16 @@
+{
+  "stage": "stage3_profile",
+  "snapshot": "2026-12-09",
+  "git_commit": "81e9d26a7365830c8c160b1c41ee6e6238259d5a-dirty",
+  "config_hash": "b065dbb2f956",
+  "python": "3.12.16",
+  "platform": "macOS-26.6.1-arm64-arm-64bit",
+  "started_utc": "2026-12-09T18:43:05+00:00",
+  "spark_master": "local[2]",
+  "n_tables": 394,
+  "n_columns": 10081,
+  "n_join_candidates": 1845,
+  "datamart_errors": 0,
+  "runtime_s": 159.21,
+  "finished_utc": "2026-12-09T18:45:44+00:00"
+}

@@ -8,7 +8,7 @@ distinct values of columns that can serve as join keys, for stage 5.
 
 Outputs (under data/snapshot=<id>/profile/):
   column_profile.parquet   one row per column
-  column_values.parquet    distinct values of join-candidate columns
+  column_values/<id>.parquet  distinct values of join-candidate columns, one file per table
 """
 from __future__ import annotations
 
@@ -125,17 +125,29 @@ def main(argv=None):
     with provenance(cfg, "stage3_profile", spark_master=master, n_tables=len(jobs)) as prov:
         cfg_b = sc.broadcast({k: v for k, v in cfg.items() if not k.startswith("_")})
 
-        def run(part):
-            for path, did in part:
-                for prof, vals in profile_table(path, did, cfg_b.value):
-                    yield json.dumps({"p": prof, "v": vals})
+        vdir = out / "column_values"
+        vdir.mkdir(exist_ok=True)
+        for old in vdir.glob("*.parquet"):
+            old.unlink()
+        vdir_s = str(vdir)
 
-        rows = (sc.parallelize(jobs, max(2, min(len(jobs), 64))).mapPartitions(run)).collect()
-        profs = [json.loads(r)["p"] for r in rows]
-        vals = [v for v in (json.loads(r)["v"] for r in rows) if v]
-        pdf = pd.DataFrame(profs)
+        def run(part):
+            # Distinct values can be large, so each task writes them to its own file
+            # (a shared filesystem path; use HDFS/GCS on a cluster) and only the small
+            # per-column profiles go back to the driver.
+            import pandas as _pd
+            for path, did in part:
+                vals = []
+                for prof, v in profile_table(path, did, cfg_b.value):
+                    if v:
+                        vals.append(v)
+                    yield json.dumps(prof)
+                if vals:
+                    _pd.DataFrame(vals).to_parquet(f"{vdir_s}/{did}.parquet", index=False)
+
+        rows = (sc.parallelize(jobs, max(2, min(len(jobs), 128))).mapPartitions(run)).collect()
+        pdf = pd.DataFrame([json.loads(r) for r in rows])
         pdf.to_parquet(out / "column_profile.parquet", index=False)
-        pd.DataFrame(vals).to_parquet(out / "column_values.parquet", index=False)
         dm_err = int((pdf["datamart_type"] == "error").sum())
         prov.update(n_columns=len(pdf), n_join_candidates=int(pdf["join_candidate"].sum()),
                     datamart_errors=dm_err)

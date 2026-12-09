@@ -1,0 +1,125 @@
+{
+  "rq1": {
+    "portals_2014": 20,
+    "still_on_socrata": 11,
+    "left_socrata": [
+      "Redmond, WA",
+      "De Leon, TX",
+      "Wellington, FL",
+      "Salt Lake City, UT",
+      "Madison, WI",
+      "Weatherford, TX",
+      "Boston, MA",
+      "Raleigh, NC",
+      "Baltimore, MD"
+    ],
+    "datasets_2013_all_20": 9065,
+    "datasets_2013_still_on_socrata": 7145,
+    "assets_2026": 12843,
+    "datasets_2026": 7067,
+    "base_tables_2026": 7067,
+    "derived_share_2026": 0.296,
+    "spearman_2013_vs_2026_counts": {
+      "rho": 0.56,
+      "p": 0.0729685753990673
+    },
+    "share_tabular_datasets": 0.55,
+    "tables_row_count_timed_out": 522,
+    "pct_tables_under_20_columns": 68.9
+  },
+  "rq2": {
+    "share_tables_spatial_all": 0.372,
+    "share_tables_temporal_all": 0.616,
+    "nyc_content_share_spatial": 0.51,
+    "nyc_content_share_temporal": 0.525
+  },
+  "rq3": {
+    "pct_no_usable_description": 11.6,
+    "pct_not_updated_in_30_days": 75.8,
+    "pct_stale_vs_claimed_frequency": 30.9,
+    "baseline_2013_pct_never_modified_in_30_days": 71,
+    "nyc_pct_tables_sparseness_le_0.1": 65.0,
+    "baseline_2013_pct_sparseness_le_0.1": 63,
+    "nyc_pct_tables_mostly_empty_columns": 2.5
+  },
+  "rq4": {
+    "pct_clusters_remaining_at_sim1": {
+      "austin": 94.31,
+      "chicago": 67.78,
+      "edmonton": 66.48,
+      "honolulu": 95.65,
+      "kcmo": 86.01,
+      "nola": 79.52,
+      "nyc": 84.71,
+      "oakland": 76.36,
+      "seattle": 90.54,
+      "sf": 93.77,
+      "somerville": 100.0
+    },
+    "baseline_2013_pct_clusters_remaining_at_sim1": {
+      "boston": 83,
+      "raleigh": 11.5,
+      "baltimore": 38,
+      "nyc": 46
+    },
+    "column_pairs_value_joinable": 14358,
+    "pct_value_joins_with_different_names": 81.5,
+    "pct_name_matches_without_value_overlap": 69.4,
+    "joins_only_after_normalization": 1476,
+    "nyc_tables_profiled": 394,
+    "nyc_dataset_edges": 6339,
+    "nyc_pct_tables_joinable_to_another": 70.8,
+    "nyc_median_degree_of_joinable_tables": 34.0
+  },
+  "rq5": {
+    "pct_tables_views_gt_100": 99.1,
+    "pct_tables_views_last_month_gt_100": 44.7,
+    "median_views_last_month": 90.0,
+    "median_downloads_total": 1838.0,
+    "pct_tables_downloads_lt_100": 2.8,
+    "baseline_2013_pct_views_gt_100": 43,
+    "baseline_2013_pct_downloads_lt_100": 87,
+    "spearman": {
+      "desc_words~views": {
+        "rho": 0.049,
+        "p": 3.684430378782117e-05,
+        "n": 7067
+      },
+      "desc_words~downloads": {
+        "rho": -0.022,
+        "p": 0.06036031958325762,
+        "n": 7067
+      },
+      "days_since_update~views": {
+        "rho": -0.165,
+        "p": 4.018618149644909e-44,
+        "n": 7067
+      },
+      "days_since_update~downloads": {
+        "rho": -0.104,
+        "p": 1.7152478778506489e-18,
+        "n": 7067
+      },
+      "n_columns~views": {
+        "rho": 0.157,
+        "p": 4.130692735231076e-40,
+        "n": 7067
+      },
+      "n_columns~downloads": {
+        "rho": 0.178,
+        "p": 1.6083794039738752e-51,
+        "n": 7067
+      },
+      "join_degree~views": {
+        "rho": 0.156,
+        "p": 0.0018480804335421967,
+        "n": 394
+      },
+      "join_degree~downloads": {
+        "rho": 0.288,
+        "p": 5.9235527702862665e-09,
+        "n": 394
+      }
+    }
+  }
+}

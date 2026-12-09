@@ -12,6 +12,19 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+# Spark workers must run the same Python as the driver (the project venv).
+os.environ["PYSPARK_PYTHON"] = sys.executable
+os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
+
+# PySpark 3.5 imports distutils, which Python 3.12 removed; use the copy bundled with setuptools.
+try:
+    import distutils.version  # noqa: F401
+except ImportError:
+    import setuptools._distutils as _du
+    import setuptools._distutils.version  # noqa: F401
+    sys.modules["distutils"] = _du
+    sys.modules["distutils.version"] = _du.version
+
 import requests
 import yaml
 

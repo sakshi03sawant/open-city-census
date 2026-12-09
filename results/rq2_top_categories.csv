@@ -1,0 +1,34 @@
+city,category,n
+austin,City Government,129
+austin,Public Safety,111
+austin,Transportation and Mobility,85
+chicago,Education,214
+chicago,Administration & Finance,171
+chicago,Health & Human Services,99
+edmonton,Surveys,338
+edmonton,Vehicle Speed,322
+edmonton,Census,210
+honolulu,Administration,28
+honolulu,Sustainability,7
+honolulu,Public Safety,5
+kcmo,Sustainability,24
+kcmo,Neighborhoods,18
+kcmo,Candidates for Deletion,16
+nola,Public Safety and Preparedness,48
+nola,"Housing, Land Use, and Blight",31
+nola,Transportation and Infrastructure,14
+nyc,City Government,685
+nyc,Education,581
+nyc,Transportation,286
+oakland,Equity Indicators,72
+oakland,Public Services,35
+oakland,Public Safety,25
+seattle,Transportation,41
+seattle,City Administration,32
+seattle,Built Environment,27
+sf,City Management and Ethics,159
+sf,Transportation,108
+sf,Geographic Locations and Boundaries,75
+somerville,Government & Finance,8
+somerville,Health & Wellbeing,6
+somerville,Public Safety,6

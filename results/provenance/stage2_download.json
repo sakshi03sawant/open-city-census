@@ -1,0 +1,17 @@
+{
+  "stage": "stage2_download",
+  "snapshot": "2026-12-09",
+  "git_commit": "948ee81c945d4df5c525d5d572322c4c6e0a8864-dirty",
+  "config_hash": "435b34f942c3",
+  "python": "3.12.16",
+  "platform": "macOS-26.6.1-arm64-arm-64bit",
+  "started_utc": "2026-12-09T17:58:37+00:00",
+  "city": "nyc",
+  "n_selected": 400,
+  "n_ok": 394,
+  "n_errors": 6,
+  "n_sampled": 70,
+  "rows_downloaded": 5002514,
+  "runtime_s": 2413.31,
+  "finished_utc": "2026-12-09T18:38:50+00:00"
+}

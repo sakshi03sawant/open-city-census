@@ -174,7 +174,7 @@ def main(argv=None):
         # ---------------- RQ3: quality and freshness ----------------
         q = sql(spark, """
             SELECT city, id, description, update_frequency, data_updated_at, updated_at, created_at,
-                   n_rows, page_views_total, download_count, n_columns
+                   n_rows, page_views_total, page_views_last_month, download_count, n_columns
             FROM dim_dataset WHERE type = 'dataset'""")
         q["desc_words"] = q["description"].fillna("").str.split().str.len()
         q["no_usable_description"] = q["desc_words"] < 10
@@ -264,7 +264,13 @@ def main(argv=None):
         u["views"] = pd.to_numeric(u["page_views_total"], errors="coerce")
         u["downloads"] = pd.to_numeric(u["download_count"], errors="coerce")
         summary["rq5"] = {
+            # Socrata reports lifetime totals (up to 12+ years, incl. automated traffic), so they are
+            # not comparable with the 2013 counts; last month's views are the fairer comparison.
             "pct_tables_views_gt_100": round(100 * float((u["views"] > 100).mean()), 1),
+            "pct_tables_views_last_month_gt_100": round(100 * float(
+                (pd.to_numeric(u["page_views_last_month"], errors="coerce") > 100).mean()), 1),
+            "median_views_last_month": float(pd.to_numeric(u["page_views_last_month"], errors="coerce").median()),
+            "median_downloads_total": float(u["downloads"].median()),
             "pct_tables_downloads_lt_100": round(100 * float((u["downloads"] < 100).mean()), 1),
             "baseline_2013_pct_views_gt_100": base["pct_tables_views_gt_100"],
             "baseline_2013_pct_downloads_lt_100": base["pct_tables_downloads_lt_100"],

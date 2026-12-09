@@ -19,6 +19,22 @@ normalized values.
 4. **Joinability.** How many pairs can be joined, and how do name matching, value containment and normalized-value matching compare? What share of real joins does name matching miss?
 5. **Use.** Do views and downloads relate to description quality, freshness or joinability?
 
+## First findings (snapshot of December 9, 2026)
+
+The full numbers are in [`results/summary.json`](results/summary.json). The evaluation against hand labels is still in progress.
+
+- **Portals.** 11 of the 20 portals from 2013 are still on Socrata. Boston moved to CKAN; Madison, Raleigh and Baltimore moved to ArcGIS Hub. Redmond now redirects to Socrata's own site, and De Leon, Wellington, Salt Lake City and Weatherford are offline.
+- **Size.** The 11 remaining portals hold 12,843 assets, including 7,067 datasets (in 2013, 7,145 for the same cities). 30% of assets are derived views. 69% of tables have fewer than 20 columns.
+- **Content.** 37% of tables have a spatial attribute in their metadata and 62% have a temporal one.
+- **Quality.** 12% of tables have a description shorter than ten words. 76% of tables were not updated in the last 30 days (71% in 2013), and 31% are older than their stated update frequency allows.
+- **Schemas.** Schemas are more distinct than in 2013. In NYC, 85% of schema clusters stay separate at similarity 1.0 (46% in 2013).
+- **Joins (394 NYC tables, 5.0M rows).** Of the column pairs with value containment ≥ 0.8, 81% have different attribute names, so the 2014 name-based method would miss them. Conversely, 69% of attribute-name matches have no value overlap. Normalizing values adds 1,476 joinable pairs. 71% of the sampled tables can be joined with at least one other sampled table.
+- **Use.** Socrata now reports lifetime view and download totals. These have grown for up to twelve years and include automated traffic, so they cannot be compared with the 2013 numbers. Measured by views in the last month, 45% of tables had more than 100 views (43% of tables in 2013).
+
+**Limitations.**
+- Socrata timed out counting the rows of 522 very large tables. They are reported as "count timed out", and stage 2 estimates a lower bound on their size by probing offsets.
+- The LLM type annotator runs only when Claude API credentials are available. Its answers are cached in `results/llm_cache.jsonl`.
+
 ## Pipeline
 
 ```
