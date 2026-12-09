@@ -29,7 +29,9 @@ from occ.common import Http, load_config, provenance, snapshot_dir
 
 def select_datasets(assets: pd.DataFrame, city: str, n: int, seed: int) -> pd.DataFrame:
     cand = assets[(assets["city"] == city) & (assets["type"] == "dataset")
-                  & (assets["parent_fxf"].fillna("") == "") & (assets["n_rows"].fillna(0) > 0)]
+                  & (assets["parent_fxf"].fillna("") == "")
+                  # n_rows is missing where Socrata timed out on count(*): very large tables.
+                  & ((assets["n_rows"] > 0) | assets["n_rows"].isna()).fillna(True)]
     cand = cand.sort_values("id")
     if len(cand) > n:
         cand = cand.sample(n=n, random_state=seed)
@@ -44,10 +46,26 @@ def fetch_csv(http: Http, host: str, did: str, params: dict) -> pd.DataFrame:
     return pd.read_csv(io.BytesIO(r.content), dtype=str, keep_default_na=False, low_memory=False)
 
 
+def probe_size(http: Http, host: str, did: str) -> int:
+    """Lower bound on the row count of a table whose count(*) timed out:
+    the largest probe offset at which a row still exists."""
+    for off in (20_000_000, 5_000_000, 1_000_000, 200_000, 50_000):
+        try:
+            r = http.get(f"https://{host}/resource/{did}.json", {"$limit": 1, "$offset": off, "$order": ":id"})
+            if r.status_code == 200 and r.json():
+                return off
+        except Exception:
+            pass
+    return 50_000
+
+
 def download_one(http: Http, row, s2: dict, out_dir) -> dict:
-    did, host, n = row.id, row.host, int(row.n_rows)
+    did, host = row.id, row.host
     t0 = time.time()
-    rec = {"dataset_id": did, "n_rows_total": n, "sampled": n > s2["max_rows"], "error": None}
+    count_known = not pd.isna(row.n_rows)
+    n = int(row.n_rows) if count_known else probe_size(http, host, did)
+    rec = {"dataset_id": did, "n_rows_total": n if count_known else None, "n_rows_lower_bound": n,
+           "sampled": n > s2["max_rows"], "error": None}
     try:
         if n <= s2["max_rows"]:
             df = fetch_csv(http, host, did, {"$limit": s2["max_rows"], "$order": ":id"})

@@ -42,6 +42,10 @@ stage1_metadata:
   page_size: 100
   # Count rows of every tabular dataset (one SoQL count(*) per dataset).
   count_rows: true
+  count_timeout_s: 120
+  count_threads: 6
+  # Socrata times out on count(*) for some very large tables; those stay missing.
+  retry_failed_counts: false
 
 stage2_download:
   city: nyc
@@ -75,6 +79,8 @@ stage5_joins:
   num_perm: 128
   containment_threshold: 0.8
   lsh_num_part: 16
+  # (false-positive, false-negative) weights; recall-oriented because candidates are verified exactly
+  lsh_weights: [0.1, 0.9]
   # Column pairs from the same dataset are not join candidates.
   exclude_same_dataset: true
 

@@ -151,14 +151,14 @@ def flatten(rec: dict, city: str, host: str) -> tuple[dict, list[dict]]:
     return asset, cols
 
 
-def count_rows(http: Http, host: str, dataset_id: str) -> int | None:
+def count_rows(http: Http, host: str, dataset_id: str, timeout: int = 25) -> int | None:
     """One SoQL count(*) with a short timeout and no retries.
 
     Socrata answers "service unavailable" for count(*) on some very large tables;
     those are left as missing and reported, not retried for minutes.
     """
     try:
-        r = http.s.get(f"https://{host}/resource/{dataset_id}.json", params={"$select": "count(*)"}, timeout=25)
+        r = http.s.get(f"https://{host}/resource/{dataset_id}.json", params={"$select": "count(*)"}, timeout=timeout)
         if r.status_code != 200:
             return None
         row = r.json()[0]
@@ -221,16 +221,17 @@ def main(argv=None):
             # Counts are cached in row_counts.parquet so an interrupted run resumes.
             cache_p = out / "row_counts.parquet"
             cache = pd.read_parquet(cache_p) if cache_p.exists() else pd.DataFrame(columns=["city", "id", "n_rows"])
-            cache = cache[cache["n_rows"].notna()]  # failed counts are retried
+            if s1.get("retry_failed_counts", False):
+                cache = cache[cache["n_rows"].notna()]  # failed counts are retried
             have = set(zip(cache["city"], cache["id"]))
             tab = adf[(adf["type"] == "dataset")]
             todo = [t for t in zip(tab["city"], tab["host"], tab["id"]) if (t[0], t[2]) not in have]
             print(f"  counting rows of {len(todo)} datasets ({len(have)} cached) ...")
             new, step = [], 200
-            with ThreadPoolExecutor(max(16, cfg["http"]["threads"])) as ex:
+            with ThreadPoolExecutor(s1.get("count_threads", 16)) as ex:
                 for i in range(0, len(todo), step):
                     chunk = todo[i:i + step]
-                    counts = list(ex.map(lambda t: count_rows(http, t[1], t[2]), chunk))
+                    counts = list(ex.map(lambda t: count_rows(http, t[1], t[2], s1.get("count_timeout_s", 25)), chunk))
                     new += [{"city": c, "id": d, "n_rows": n} for (c, _, d), n in zip(chunk, counts)]
                     pd.concat([cache, pd.DataFrame(new)], ignore_index=True).to_parquet(cache_p, index=False)
                     print(f"    {min(i + step, len(todo))}/{len(todo)}")

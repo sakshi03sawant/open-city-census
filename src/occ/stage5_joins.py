@@ -38,6 +38,7 @@ import pandas as pd
 from occ.common import ROOT, load_config, provenance, results_dir, snapshot_dir
 from occ.detectors import norm_name
 
+SCHEME = "affine32"  # datasketch >= 2.0 permutation scheme; stored hash values must match it
 THRESHOLDS = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
 
 BORO_NORM = {"mn": "manhattan", "new york": "manhattan", "bk": "brooklyn", "bklyn": "brooklyn",
@@ -127,7 +128,7 @@ def minhashes(values: pd.DataFrame, num_perm: int, normalize: bool, spark=None):
         for uid, vals in part:
             s = {norm_value(v) for v in vals} if normalize else set(vals)
             s.discard("")
-            m = MinHash(num_perm=num_perm, seed=1)
+            m = MinHash(num_perm=num_perm, seed=1, scheme=SCHEME)
             m.update_batch([v.encode("utf8") for v in s])
             yield uid, m.hashvalues.tolist(), len(s)
 
@@ -138,10 +139,11 @@ def minhashes(values: pd.DataFrame, num_perm: int, normalize: bool, spark=None):
     return out
 
 
-def lsh_candidates(mh, num_perm: int, threshold: float, num_part: int) -> set[tuple[str, str]]:
+def lsh_candidates(mh, num_perm: int, threshold: float, num_part: int, weights=(0.1, 0.9)) -> set[tuple[str, str]]:
     from datasketch import MinHash, MinHashLSHEnsemble
-    lsh = MinHashLSHEnsemble(threshold=threshold, num_perm=num_perm, num_part=num_part)
-    objs = {uid: (MinHash(num_perm=num_perm, seed=1, hashvalues=np.array(hv, dtype=np.uint64)), size)
+    # Weighted toward recall: every candidate is verified with exact containment later.
+    lsh = MinHashLSHEnsemble(threshold=threshold, num_perm=num_perm, num_part=num_part, weights=tuple(weights))
+    objs = {uid: (MinHash(num_perm=num_perm, seed=1, scheme=SCHEME, hashvalues=np.array(hv)), size)
             for uid, hv, size in mh if size > 0}
     lsh.index([(uid, m, size) for uid, (m, size) in objs.items()])
     pairs = set()
@@ -175,8 +177,9 @@ def part_b(cfg, prof: pd.DataFrame, values: pd.DataFrame, spark=None):
     # 2. and 3. value containment (raw, normalized)
     mh_raw = minhashes(values, s5["num_perm"], False, spark)
     mh_norm = minhashes(values, s5["num_perm"], True, spark)
-    val_pairs = lsh_candidates(mh_raw, s5["num_perm"], t, s5["lsh_num_part"])
-    norm_pairs = lsh_candidates(mh_norm, s5["num_perm"], t, s5["lsh_num_part"])
+    w = s5.get("lsh_weights", [0.1, 0.9])
+    val_pairs = lsh_candidates(mh_raw, s5["num_perm"], t, s5["lsh_num_part"], w)
+    norm_pairs = lsh_candidates(mh_norm, s5["num_perm"], t, s5["lsh_num_part"], w)
 
     if s5.get("exclude_same_dataset"):
         f = lambda ps: {p for p in ps if ds_of[p[0]] != ds_of[p[1]]}

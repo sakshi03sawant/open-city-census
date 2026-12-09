@@ -108,6 +108,8 @@ def main(argv=None):
                         WHEN n_rows < 10000000 THEN '1M-10M' ELSE '10M+' END AS bucket,
                    COUNT(*) AS n
             FROM dim_dataset WHERE type = 'dataset' AND n_rows IS NOT NULL GROUP BY 1""")
+        n_unknown = int(sql(spark, "SELECT COUNT(*) AS n FROM dim_dataset WHERE type = 'dataset' AND n_rows IS NULL")["n"][0])
+        summary.setdefault("rq1", {})
         order = ["0-1K", "1K-10K", "10K-100K", "100K-1M", "1M-10M", "10M+"]
         sizes["pct_2026"] = (100 * sizes["n"] / sizes["n"].sum()).round(1)
         sizes["pct_2013"] = sizes["bucket"].map(base["table_size_distribution_pct"]).fillna(0.0)
@@ -116,6 +118,7 @@ def main(argv=None):
 
         schema = sql(spark, """
             SELECT n_columns FROM dim_dataset WHERE type = 'dataset' AND n_columns > 0""")
+        summary["rq1"]["tables_row_count_timed_out"] = n_unknown
         summary["rq1"]["pct_tables_under_20_columns"] = round(float((schema["n_columns"] < 20).mean() * 100), 1)
 
         g = growth[growth["status"] == "on Socrata"].melt(

@@ -1,0 +1,97 @@
+\documentclass[sigconf,nonacm]{acmart}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+\title{Open Urban Data in 2026: Revisiting the Landscape}
+\subtitle{CS-GY 9223 E Data Engineering, Fall 2026 --- Project 5, Team Open City Census}
+
+\author{Sakshi Sawant}
+\affiliation{\institution{New York University}\city{Brooklyn}\state{NY}\country{USA}}
+\email{sss10106@nyu.edu}
+
+\begin{abstract}
+In 2014, Barbosa et al.\ published the only systematic study of open city data portals, based on 9,066 datasets that 20 North American cities had published on the Socrata platform by October 2013. We repeat that study twelve years later with a reproducible Spark pipeline. For every portal we crawl the full metadata through the Socrata Discovery API; for New York City we also download and profile a seeded sample of tables. We then compare the 2014 way of finding joinable datasets, matching attribute names, with value-based joins found by set containment (MinHash LSH Ensemble, the approach behind Lazo) and with joins on normalized values. We also compare rule-based, profiler-based and LLM-based semantic type annotation against hand labels.
+%ABSTRACT_RESULTS%
+Code and results: \url{https://github.com/sakshi03sawant/open-city-census}.
+\end{abstract}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+Cities publish open data to promote transparency, support research and let residents build services on top of government records. The value of these data grows when they can be combined: a building's complaints, permits, violations and tax lot become far more useful when they can be joined. In 2014, Barbosa et al.~\cite{barbosa2014} gave the first and, to our knowledge, only systematic picture of this landscape. They collected 9,066 datasets (about 70\,GB) from 20 cities on the Socrata platform in October 2013, and reported how many datasets each city published, in which formats, how big and how popular they were, how fresh they stayed, and how much potential there was to integrate them.
+
+Two things have changed since. First, the portals: several have grown many times over, some have moved to other platforms and some no longer exist. Second, the methods: the 2014 joinability analysis relied on attribute names, while value-based techniques such as Lazo~\cite{lazo} and LSH Ensemble~\cite{lshensemble} now estimate set containment between columns at scale, and open-source profilers~\cite{auctus} and large language models~\cite{archetype} detect semantic types that regular expressions miss.
+
+This project asks what the landscape looks like now and how much the newer methods change the picture. Our contributions are:
+\begin{itemize}
+\item a reproducible pipeline that re-runs the 2014 measurements on 2026 data, with provenance recorded for every stage;
+\item an updated census of the 20 original portals: which still exist, how much they have grown, and how their content, quality and use compare with 2013;
+\item a comparison of three ways to find joins (attribute names, value containment, normalized values) on the same NYC column pairs, scored against hand labels;
+\item a comparison of three semantic type annotators (rules in the style of 2014, datamart-profiler, and an LLM), scored against hand labels.
+\end{itemize}
+
+\section{Problem formulation}
+We study the portals $P$ of the 20 cities in~\cite{barbosa2014}. A portal publishes a set of assets; we call an asset of Socrata type \texttt{dataset} a \emph{table}. A table $T$ has a schema $A(T)$, a set of attribute names, and each attribute $a$ has a value set $V(a)$. We answer five research questions:
+\begin{description}
+\item[RQ1 Size and growth.] How many tables, rows and columns does each portal hold, how has this changed since 2013, and what share of assets are derived views?
+\item[RQ2 Content.] Which categories and semantic types dominate, and what share of tables carry spatial or temporal attributes?
+\item[RQ3 Quality and freshness.] What share of tables lack a usable description (fewer than ten words), have mostly empty columns, or are updated less often than their metadata claims?
+\item[RQ4 Joinability.] Following~\cite{barbosa2014}, two schemas are compared by the Jaccard similarity $|A(T_1)\cap A(T_2)|/|A(T_1)\cup A(T_2)|$ of their normalized attribute names. For value-based joinability, attribute $a$ is joinable with $b$ when the containment $|V(a)\cap V(b)|/|V(a)| \ge \tau$ in either direction, with $\tau = 0.8$. We ask how many pairs each method finds, how precise each is, and what share of real joins attribute-name matching misses.
+\item[RQ5 Use.] Do views and downloads correlate with description length, freshness or joinability?
+\end{description}
+
+\section{Related work}
+\textbf{Open data landscape studies.} Barbosa et al.~\cite{barbosa2014} is the study we replicate. They found that 75\% of datasets were tabular, most tables were small (65\% under 1,000 rows), 71\% of tables did not change during a 30-day observation window, and schemas overlapped enough to suggest many integration opportunities.
+
+\textbf{Joinable table discovery.} Finding joinable columns in large collections is usually posed as set-containment search. LSH Ensemble~\cite{lshensemble} partitions MinHash signatures by set size to answer containment queries; Lazo~\cite{lazo} estimates Jaccard similarity and containment together from cardinalities; JOSIE~\cite{josie} computes exact top-$k$ overlap. DeepJoin~\cite{deepjoin} embeds columns with pre-trained language models so that it also finds \emph{semantic} joins whose values differ in form. Auto-FuzzyJoin~\cite{autofj} and recent LLM-based value matching address the same gap between equi-joins and semantically equivalent values.
+
+\textbf{Semantic type annotation.} Sherlock~\cite{sherlock} and Sato~\cite{sato} learn column types from value statistics; Doduo~\cite{doduo} uses pre-trained language models with table context; ArcheType~\cite{archetype} uses LLMs with careful context sampling. The datamart-profiler used by the Auctus dataset search engine~\cite{auctus} combines rules and statistics to detect types such as coordinates, dates and identifiers.
+
+\textbf{Dataset search and reproducibility.} Surveys of dataset discovery~\cite{discoverysurvey} highlight the role of metadata quality; Freire et al.~\cite{llmdiscovery} discuss how LLMs change discovery and integration. Our pipeline follows the provenance and reproducibility practices covered in the course: fixed snapshots, seeded sampling, and recorded code version, configuration and runtime for every output.
+
+\section{Methods, architecture and design}
+\begin{figure*}[t]
+\centering
+\fbox{\parbox{0.95\textwidth}{\centering\small
+1 Crawl metadata (Discovery API) $\rightarrow$ 2 Download NYC sample (SODA) $\rightarrow$ 3 Profile columns (Spark) $\rightarrow$ 4 Annotate types (rules / datamart-profiler / LLM) $\rightarrow$ 5 Find joins (names / LSH Ensemble / normalized values) $\rightarrow$ 6 Analyze (SparkSQL star schema) $\rightarrow$ 7 Evaluate vs.\ hand labels\\[2pt]
+Provenance on every output: snapshot id, git commit, configuration hash, runtime}}
+\caption{The pipeline. Each stage is one Python module run by \texttt{run.sh}; stages 3, 5 and 6 are Spark jobs.}
+\label{fig:pipeline}
+\end{figure*}
+
+Figure~\ref{fig:pipeline} shows the seven stages. All settings live in one configuration file, and every stage writes a provenance record with the snapshot id, git commit, configuration hash, start and end time and stage-specific counts.
+
+\textbf{Stage 1: portals and metadata.} We start from the 20 portal addresses in the 2014 study's code repository and resolve where each lives today: we query the Socrata catalog on the old host, on its redirect target and on known new names. Portals whose catalog answers are crawled in full through the Discovery API (one record per asset, with description, columns, column types, views, downloads, timestamps and claimed update frequency). Raw API responses are stored with the snapshot. We count the rows of every table with a SoQL \texttt{count(*)} query; Socrata times out on this query for some very large tables, which we report as \emph{count timed out}.
+%STAGE1_DETAILS%
+
+\textbf{Stage 2: content sample (NYC).} From the NYC tables that are not derived views we draw a seeded random sample of 400. Tables with at most 50,000 rows are downloaded whole; larger ones are sampled as five chunks of 10,000 rows at seeded random offsets, ordered by Socrata's row id so that a rerun fetches the same rows. For tables whose count timed out we first probe offsets of 50K to 20M rows to find a lower bound on their size.
+
+\textbf{Stage 3: profiling.} A Spark job profiles every column: null share (counting null-like tokens such as ``N/A'' and ``unknown''), distinct values, average length, a rule-based semantic type, and the type assigned by datamart-profiler~\cite{auctus}. The rule-based detector extends the 2014 detectors (latitude, longitude, address, ZIP, date, year, month) with NYC identifiers (borough, BBL, BIN) and common types; all annotators share a vocabulary of 35 types. Columns with at least 10 distinct values, at most 50\% nulls, short values and a key-like type become \emph{join candidates}; their distinct values are kept for stage 5.
+
+\textbf{Stage 4: LLM types.} A seeded sample of 200 columns is sent to Claude Haiku 5.5 with the dataset name, column name and up to 15 sample values, asking for one type from the vocabulary. Responses are cached in the repository, so reruns are deterministic and cost nothing.
+
+\textbf{Stage 5: joins.} For all portals we reproduce the 2014 schema analysis: Jaccard similarity of normalized attribute names and single-linkage clustering at thresholds from 1.0 to 0.1, reporting the share of initial clusters that remain (Figure 10 of~\cite{barbosa2014}). For the NYC join candidates we generate candidate column pairs from other tables with three methods: (1)~\emph{name}: identical normalized names, the 2014 approach; (2)~\emph{value}: MinHash signatures (128 permutations, computed in Spark) indexed with LSH Ensemble~\cite{lshensemble} and queried at containment $\tau=0.8$, the approach Lazo builds on; (3)~\emph{normalized}: the same search after case-folding, removing punctuation and leading zeros and mapping borough abbreviations. Lazo's own index service is a Java/gRPC server last updated in 2023, so we use the \texttt{datasketch} implementation of LSH Ensemble, as planned in our proposal. For every candidate pair from any method we then compute exact containment from the stored value sets, so all methods are compared on the same pairs.
+
+\textbf{Stage 6: analysis.} Outputs are registered as a small star schema: \texttt{dim\_portal}, \texttt{dim\_dataset}, \texttt{dim\_column}, \texttt{fact\_profile}, \texttt{fact\_type} and \texttt{fact\_join}. The research questions are answered with SparkSQL queries over it, and figures are drawn as Vega-Lite specifications.
+
+\textbf{Stage 7: evaluation.} We hand-labeled 200 sampled columns with their true type and 200 candidate column pairs, drawn evenly from the three join methods and shuffled, as real joins or not. Automatic outputs were hidden while labeling. To estimate labeling consistency without a second annotator, the first 50 columns were labeled a second time later without looking at the first pass.
+
+\section{Results}
+%RESULTS%
+
+\section{Discussion and limitations}
+%DISCUSSION%
+
+\section{Author contributions}
+This was a solo project. Sakshi Sawant designed the study, built the pipeline, ran the experiments, labeled the evaluation samples and wrote the report.
+
+\section{Reproducibility}
+All code, configuration, result tables, figures, provenance records and the LLM response cache are at \url{https://github.com/sakshi03sawant/open-city-census}. \texttt{./run.sh} runs every stage; \texttt{./run.sh --from 3} reruns the analysis from a stored snapshot. Sampling uses fixed seeds and LLM answers come from the committed cache, so given the same snapshot, stages 3--7 produce the same tables. Stages 1--2 query live portals and therefore produce a new snapshot when rerun; the snapshot used here was taken on December 9, 2026.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+\end{document}

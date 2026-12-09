@@ -26,7 +26,10 @@ SPATIAL = {"latitude", "longitude", "point", "zip_code", "address", "street", "b
            "census_tract"}
 TEMPORAL = {"date", "datetime", "time", "year", "month"}
 
-NULL_TOKENS = {"", "null", "none", "n/a", "na", "nan", "unknown", "unspecified", "-", "--", "not available"}
+# "*" and "s" mark values suppressed for privacy in many NYC tables.
+NULL_TOKENS = {"", "null", "none", "n/a", "na", "nan", "unknown", "unspecified", "-", "--", "not available",
+               "*", "**", "s", "(s)", "<5", "redacted"}
+_THOUSANDS = re.compile(r"^-?\d{1,3}(,\d{3})+(\.\d+)?$")
 
 MIN_SHARE = 0.8
 
@@ -60,8 +63,9 @@ _NAME_HINTS = [
     ("borough", r"boro"), ("bbl", r"\bbbl\b"), ("bin", r"\bbin\b"),
     ("community_board", r"community_?board|\bcb\b|comm_?bd"), ("council_district", r"council"),
     ("police_precinct", r"precinct"), ("census_tract", r"census_?tract|\btract\b"),
-    ("neighborhood", r"neighbo|\bnta\b"), ("count", r"count|number_of|\bnum\b|total"),
-    ("identifier", r"(_|\b)(id|key|code|number|no)\b"), ("money", r"amount|cost|price|salary|budget|\$"),
+    ("neighborhood", r"neighbo|\bnta\b"), ("count", r"count|number_of|\bnum\b|total|census"),
+    ("money", r"amount|cost|price|salary|budget|income|expense|revenue|payment|spend|fee|\$|_value\b|\bvalue_"),
+    ("identifier", r"(_|\b)(id|key|code|number|no)\b"),
     ("percentage", r"percent|pct|rate"), ("street", r"street|\bstr\b"), ("city", r"\bcity\b|town"),
     ("state", r"\bstate\b"), ("phone", r"phone"), ("email", r"e-?mail"),
 ]
@@ -92,6 +96,7 @@ def _share(values, rx) -> float:
 def detect(name: str, values: list[str]) -> str:
     """Returns one VOCAB type for a column given its name and sampled non-null values."""
     vals = [str(v).strip() for v in values if not is_null(v)]
+    vals = [v.replace(",", "") if _THOUSANDS.match(v) else v for v in vals]
     if not vals:
         return "other"
     hint = name_hint(name)
@@ -146,7 +151,11 @@ def detect(name: str, values: list[str]) -> str:
             if _share(vals, _RX["year"]) >= MIN_SHARE and distinct < 200:
                 return "year"
             if _share(vals, _RX["integer"]) >= MIN_SHARE:
-                return "count" if lo >= 0 and distinct < 0.9 * len(vals) else "identifier"
+                # Integers are ids only when nearly unique and long; otherwise counts.
+                long_unique = distinct >= 0.95 * len(vals) and min(map(len, vals)) >= 5
+                if long_unique:
+                    return "identifier"
+                return "count" if lo >= 0 else "measure"
             return "measure"
     if _share(vals, _RX["boolean"]) >= MIN_SHARE and distinct <= 2:
         return "boolean"
