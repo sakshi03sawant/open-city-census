@@ -1,7 +1,7 @@
 # Open City Census: Open Urban Data in 2026
 
 CS-GY 9223 E Data Engineering, Fall 2026. Project 5: *Open Urban Data, Understanding the Landscape*.
-Team **Open City Census**: Sakshi Sawant.
+Team **Open City Census** (Project Group 11): Sakshi Sawant.
 
 This project redoes the 2014 study by Barbosa et al.,
 [*Structured Open Urban Data: Understanding the Landscape*](https://doi.org/10.1089/big.2014.0020),
