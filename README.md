@@ -8,7 +8,7 @@ This project redoes the 2014 study by Barbosa et al.,
 with 2026 data and newer methods. It measures how the 20 city portals of that
 study have changed, what their data contains, and how much of it can be joined.
 It compares three ways of finding joins: attribute-name matching (the 2014 method),
-value containment with MinHash LSH Ensemble (the Lazo approach), and matching on
+value containment with MinHash and LSH Ensemble (a containment-search method in the same family as Lazo), and matching on
 normalized values.
 
 ## Research questions
@@ -28,7 +28,7 @@ The full numbers are in [`results/summary.json`](results/summary.json) and [`res
 - **Content.** 37% of tables have a spatial attribute in their metadata and 62% have a temporal one.
 - **Quality.** 12% of tables have a description shorter than ten words. 76% of tables were not updated in the last 30 days (71% in 2013), and 31% are older than their stated update frequency allows.
 - **Schemas.** Schemas are more distinct than in 2013. In NYC, 85% of schema clusters stay separate at similarity 1.0 (46% in 2013).
-- **Joins (394 NYC tables, 5.0M rows).** Of the column pairs with value containment ≥ 0.8, 81% have different attribute names, so the 2014 name-based method would miss them. Conversely, 69% of attribute-name matches have no value overlap. Normalizing values adds 1,476 joinable pairs. 71% of the sampled tables can be joined with at least one other sampled table.
+- **Joins (394 NYC tables, 5.0M rows).** Of the column pairs with value containment ≥ 0.8, 81% have different attribute names, so the 2014 name-based method would miss them. Conversely, 69% of attribute-name matches do not reach containment 0.8 on raw or normalized values. Normalizing values adds 1,476 joinable pairs. 71% of the sampled tables can be joined with at least one other sampled table.
 - **Use.** Socrata now reports lifetime view and download totals. These have grown for up to twelve years and include automated traffic, so they cannot be compared with the 2013 numbers. Measured by views in the last month, 45% of tables had more than 100 views; in 2013, 43% had more than 100 views since publication, a different measure.
 
 - **Evaluation (hand labels).** 200 NYC column pairs were labeled (122 real joins). The sample over-represents pairs found by name, so each pair is weighted to the population of 38,481 candidate pairs. Estimated precision / recall: attribute names 0.93 / 0.47, value containment 0.40 / 0.63, normalized values 0.40 / 0.75 (95% bootstrap intervals in [`results/evaluation.json`](results/evaluation.json)). Name matching finds fewer than half of the real joins. On 200 labeled columns, the rule-based types are 65% correct and datamart-profiler 31% (57% on the types it supports).
