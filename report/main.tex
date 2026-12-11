@@ -1,9 +1,13 @@
 \documentclass[sigconf,nonacm]{acmart}
 \usepackage{booktabs}
 \usepackage{graphicx}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{arrows.meta}
 \settopmatter{printacmref=false}
 \renewcommand\footnotetextcopyrightpermission[1]{}
 \pagestyle{plain}
+\emergencystretch=1.5em
 
 \title{Open Urban Data in 2026: Revisiting the Landscape}
 \subtitle{CS-GY 9223 E Data Engineering, Fall 2026 --- Project 5, Team Open City Census (Group 11)}
@@ -56,10 +60,21 @@ We study the portals $P$ of the 20 cities in~\cite{barbosa2014}. A portal publis
 \section{Methods, architecture and design}
 \begin{figure*}[t]
 \centering
-\fbox{\parbox{0.95\textwidth}{\centering\small
-1 Crawl metadata (Discovery API) $\rightarrow$ 2 Download NYC sample (SODA) $\rightarrow$ 3 Profile columns (Spark) $\rightarrow$ 4 Annotate types (rules / datamart-profiler / LLM) $\rightarrow$ 5 Find joins (names / LSH Ensemble / normalized values) $\rightarrow$ 6 Analyze (SparkSQL star schema) $\rightarrow$ 7 Evaluate vs.\ hand labels\\[2pt]
-Provenance on every output: snapshot id, git commit, configuration hash, runtime}}
-\caption{The pipeline. Each stage is one Python module run by \texttt{run.sh}; stages 3, 5 and 6 are Spark jobs.}
+\begin{tikzpicture}[
+  st/.style={draw=black!45, rounded corners=2pt, minimum width=2.05cm, minimum height=1.25cm, align=center, font=\footnotesize, fill=white},
+  sp/.style={st, draw=blue!70!black, fill=blue!8},
+  ar/.style={-{Stealth[length=4pt]}, black!60}]
+\node[st] (s1) at (0,0)    {\textbf{1 Crawl}\\[1pt]\scriptsize 20 portals,\\[-1pt]\scriptsize Discovery API};
+\node[st] (s2) at (2.5,0)  {\textbf{2 Download}\\[1pt]\scriptsize 394 NYC tables,\\[-1pt]\scriptsize 5.0M rows};
+\node[sp] (s3) at (5,0)    {\textbf{3 Profile}\\[1pt]\scriptsize every column,\\[-1pt]\scriptsize candidates};
+\node[st] (s4) at (7.5,0)  {\textbf{4 Annotate}\\[1pt]\scriptsize rules, datamart-\\[-1pt]\scriptsize profiler, (LLM)};
+\node[sp] (s5) at (10,0)   {\textbf{5 Find joins}\\[1pt]\scriptsize names, MinHash +\\[-1pt]\scriptsize LSH Ensemble};
+\node[sp] (s6) at (12.5,0) {\textbf{6 Analyze}\\[1pt]\scriptsize SparkSQL\\[-1pt]\scriptsize star schema};
+\node[st] (s7) at (15,0)   {\textbf{7 Evaluate}\\[1pt]\scriptsize 200 types,\\[-1pt]\scriptsize 200 join pairs};
+\foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6,s6/s7} \draw[ar] (\a) -- (\b);
+\node[font=\scriptsize, text=black!65, anchor=north] at (7.5,-0.95) {Every stage writes \texttt{results/provenance/<stage>.json}: snapshot id, git commit, configuration hash and runtime. Blue: Spark jobs.};
+\end{tikzpicture}
+\caption{The pipeline. Each stage is one Python module run by \texttt{run.sh}; stages 3, 5 and 6 run on Spark.}
 \label{fig:pipeline}
 \end{figure*}
 
@@ -153,7 +168,25 @@ Judged from column names and Socrata column types, 37\% of tables have a spatial
 \label{fig:clusters}
 \end{figure}
 
-\textbf{Methods compared.} Over the 394 NYC tables, the three methods propose 38,481 distinct candidate column pairs. Exact containment of at least 0.8 confirms 31\% of the 8,704 pairs found by name, 48\% of the 26,869 found by value containment and 44\% of the 31,750 found after normalization. 81\% of the pairs whose values are contained have different attribute names, so the 2014 method cannot see them, and normalization adds 1,476 joinable pairs that raw values miss. Most joinable pairs share an administrative geography: council district, community board, census tract or ZIP code. 71\% of the sampled tables can be joined with at least one other sampled table.
+\textbf{Methods compared.} Over the 394 NYC tables, the three methods propose 38,481 distinct candidate column pairs (Figure~\ref{fig:methods}). Exact containment of at least 0.8 confirms 31\% of the 8,704 pairs found by name, 48\% of the 26,869 found by value containment and 44\% of the 31,750 found after normalization. 81\% of the pairs whose values are contained have different attribute names, so the 2014 method cannot see them, and normalization adds 1,476 joinable pairs that raw values miss. Most joinable pairs share an administrative geography: council district, community board, census tract or ZIP code. 71\% of the sampled tables can be joined with at least one other sampled table.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar, bar width=11pt, width=\columnwidth, height=4.6cm, ymin=0, ymax=36000,
+  symbolic x coords={Names (2014),Value containment,Normalized values}, xtick=data,
+  x tick label style={font=\scriptsize}, y tick label style={font=\scriptsize, /pgf/number format/1000 sep={,}},
+  scaled y ticks=false, ylabel={\scriptsize column pairs}, enlarge x limits=0.22,
+  nodes near coords, nodes near coords style={font=\tiny, /pgf/number format/1000 sep={,}},
+  legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west, draw=none}, axis lines*=left]
+\addplot[fill=black!30, draw=black!45] coordinates {(Names (2014),8704) (Value containment,26869) (Normalized values,31750)};
+\addplot[fill=blue!60!black, draw=blue!60!black] coordinates {(Names (2014),2662) (Value containment,12959) (Normalized values,13985)};
+\legend{Candidate pairs, Containment $\ge 0.8$}
+\end{axis}
+\end{tikzpicture}
+\caption{NYC column pairs proposed by each method, and how many are confirmed by exact containment of at least 0.8.}
+\label{fig:methods}
+\end{figure}
 
 \textbf{Against hand labels.} Table~\ref{tab:joineval} scores the methods against the hand labels. The raw columns count the 200 labeled pairs, of which 122 are real joins. The labeled sample over-represents pairs found by name (47\% of the sample vs.\ 23\% of all candidates), so the weighted columns, which reweight each pair to the population of 38,481 candidates, are the estimates that generalize. By that estimate, about 44\% of all candidate pairs are real joins.
 
@@ -207,7 +240,7 @@ Twelve years after the first census of city open data, the landscape is smaller 
 This was a solo project. Sakshi Sawant designed the study, built the pipeline, ran the experiments, labeled the evaluation samples and wrote the report.
 
 \section{Reproducibility}
-All code, configuration, hand labels, result tables, figures and provenance records are at \url{https://github.com/sakshi03sawant/open-city-census}. The README lists the requirements (Python 3, PySpark 3.5 with Java 17, and the pinned packages in \texttt{requirements.txt}). \texttt{./run.sh} runs every stage; \texttt{./run.sh --from 3} reruns the analysis from a stored snapshot, and \texttt{./run.sh --from 7} rescores the committed hand labels in \texttt{labels/}. Sampling and the bootstrap use fixed seeds, so given the same snapshot, stages 3--7 produce the same tables; every file in \texttt{results/provenance/} records the snapshot, git commit, configuration hash and runtime of the run that produced it. Stages 1--2 query live portals and therefore produce a new snapshot when rerun; the snapshot used here was taken on December 9, 2026.
+All code, configuration, hand labels, result tables, figures and provenance records are in the GitHub repository:\\ {\small\url{https://github.com/sakshi03sawant/open-city-census}}. The README lists the requirements: Python~3, PySpark~3.5 with Java~17, and the package versions pinned in the requirements file. \texttt{./run.sh} runs every stage; \texttt{./run.sh --from 3} reruns the analysis from a stored snapshot, and \texttt{./run.sh --from 7} rescores the committed hand labels in \texttt{labels/}. Sampling and the bootstrap use fixed seeds, so given the same snapshot, stages 3--7 produce the same tables; every file in \texttt{results/provenance/} records the snapshot, git commit, configuration hash and runtime of the run that produced it. Stages 1--2 query live portals and therefore produce a new snapshot when rerun; the snapshot used here was taken on December 9, 2026.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}
