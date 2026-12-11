@@ -35,7 +35,7 @@ The full numbers are in [`results/summary.json`](results/summary.json) and [`res
 
 **Limitations.**
 - Socrata timed out counting the rows of 522 very large tables. They are reported as "count timed out", and stage 2 estimates a lower bound on their size by probing offsets.
-- The LLM type annotator runs only when Claude API credentials are available. Its answers are cached in `results/llm_cache.jsonl`.
+- The LLM type annotator runs only when Claude API credentials are available; its answers are then cached in `results/llm_cache.jsonl`. It was not run for the December 9 snapshot, so the type evaluation covers the rule-based annotator and datamart-profiler.
 
 ## Pipeline
 
