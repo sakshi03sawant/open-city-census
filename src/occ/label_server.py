@@ -98,10 +98,35 @@ def types_page(q: dict) -> str:
 function go(t){{location='/save?task=types&pass={"2" if second else "1"}&i={i}&v='+t}}
 const f=document.getElementById('f'),bs=[...document.querySelectorAll('#g button')];
 f.oninput=()=>bs.forEach(b=>b.style.display=b.textContent.includes(f.value.toLowerCase())?'':'none');
-f.onkeydown=e=>{{if(e.key==='Enter'){{const b=bs.find(b=>b.style.display!=='none');if(b)b.click()}}
+f.onkeydown=e=>{{if(e.key==='Enter'){{const v=bs.filter(b=>b.style.display!=='none');
+  // Pick only an exact name or a single remaining match, never the first of several.
+  const ex=bs.find(b=>b.textContent===f.value.trim().toLowerCase());
+  if(ex)ex.click();else if(f.value&&v.length===1)v[0].click()}}
  if(e.key==='ArrowRight'&&!f.value)location='/types?pass={"2" if second else "1"}&i={i + 1}';
  if(e.key==='ArrowLeft'&&!f.value)location='/types?pass={"2" if second else "1"}&i={max(0, i - 1)}'}};
 </script>"""
+
+
+def review_page() -> str:
+    """All first-pass type labels on one page; changing a dropdown saves it."""
+    rows = read(TYPES)
+    opts = "".join(f"<option>{t}</option>" for t in VOCAB)
+    cards = []
+    for i, r in enumerate(rows):
+        sel = opts.replace(f"<option>{r['true_type']}</option>", f"<option selected>{r['true_type']}</option>")
+        cards.append(
+            f"<div class=card id=r{i + 1} style='padding:10px 14px;margin:8px 0'>"
+            f"<div style='display:flex;gap:12px;align-items:center;flex-wrap:wrap'>"
+            f"<b style='min-width:34px'>#{i + 1}</b>"
+            f"<select style='font-size:15px;padding:4px' onchange=\"fetch('/save?task=types&pass=1&i={i}&v='+this.value)"
+            f".then(r=>{{this.style.background=r.ok?'#dcfce7':'#fee2e2'}})\">"
+            f"{'' if r['true_type'] else '<option selected></option>'}{sel}</select>"
+            f"<code>{html.escape(r['column_name'])}</code>"
+            f"<span class=muted style='font-size:13px'>{html.escape(r['dataset_name'])}</span></div>"
+            f"<div class=vals style='margin-top:6px'>{vals(r['examples'])}</div></div>")
+    return ("<h1>Review column types</h1><p class=muted>The dropdown next to each number is the saved type. "
+            "Change it to fix a label; it turns green when saved. Jump to a row with #number in the address, "
+            "e.g. <a href='#r4'>#r4</a>.</p>" + "".join(cards))
 
 
 def joins_page(q: dict) -> str:
@@ -148,6 +173,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(types_page(q))
         if u.path == "/joins":
             return self.send(joins_page(q))
+        if u.path == "/review":
+            return self.send(review_page())
         if u.path == "/save":
             task, i, v = q["task"][0], int(q["i"][0]), q["v"][0]
             if task == "types" and v in VOCAB:
@@ -175,6 +202,7 @@ class H(BaseHTTPRequestHandler):
         self.send(f"""<h1>Hand labels</h1><div class=card>
 <p><a href="/types">Column types</a> — {td} of {len(t)} done</p>
 <p><a href="/joins">Join pairs</a> — {jd} of {len(j)} done</p>
+<p><a href="/review">Review all column types</a> — check and fix first-pass labels</p>
 <p><a href="/types?pass=2">Column types, second pass</a> (do this last, without looking back) — {t2} of {min(SECOND_PASS_N, len(t))} done</p>
 </div><p class=muted>Every answer is saved to labels/*.csv immediately.</p>""")
 

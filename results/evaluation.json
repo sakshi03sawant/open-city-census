@@ -1,0 +1,248 @@
+{
+  "types": {
+    "n_labeled": 200,
+    "unknown_label_values": [],
+    "accuracy": {
+      "regex_type": 0.65,
+      "datamart_type": 0.31
+    },
+    "per_type": [
+      {
+        "true_type": "address",
+        "n": 3,
+        "regex_type": 0.667,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "bbl",
+        "n": 1,
+        "regex_type": 1.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "bin",
+        "n": 2,
+        "regex_type": 1.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "boolean",
+        "n": 29,
+        "regex_type": 0.69,
+        "datamart_type": 0.448,
+        "llm_type": null
+      },
+      {
+        "true_type": "borough",
+        "n": 1,
+        "regex_type": 0.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "category",
+        "n": 33,
+        "regex_type": 0.636,
+        "datamart_type": 0.606,
+        "llm_type": null
+      },
+      {
+        "true_type": "census_tract",
+        "n": 1,
+        "regex_type": 1.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "community_board",
+        "n": 2,
+        "regex_type": 1.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "council_district",
+        "n": 1,
+        "regex_type": 1.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "count",
+        "n": 38,
+        "regex_type": 0.868,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "date",
+        "n": 12,
+        "regex_type": 0.75,
+        "datamart_type": 0.75,
+        "llm_type": null
+      },
+      {
+        "true_type": "free_text",
+        "n": 6,
+        "regex_type": 0.667,
+        "datamart_type": 1.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "identifier",
+        "n": 12,
+        "regex_type": 0.5,
+        "datamart_type": 0.25,
+        "llm_type": null
+      },
+      {
+        "true_type": "latitude",
+        "n": 2,
+        "regex_type": 1.0,
+        "datamart_type": 1.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "measure",
+        "n": 14,
+        "regex_type": 0.429,
+        "datamart_type": 0.571,
+        "llm_type": null
+      },
+      {
+        "true_type": "money",
+        "n": 13,
+        "regex_type": 0.308,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "month",
+        "n": 1,
+        "regex_type": 0.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "neighborhood",
+        "n": 2,
+        "regex_type": 0.5,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "organization",
+        "n": 4,
+        "regex_type": 0.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "percentage",
+        "n": 9,
+        "regex_type": 0.667,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "person_name",
+        "n": 1,
+        "regex_type": 0.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "phone",
+        "n": 1,
+        "regex_type": 1.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "police_precinct",
+        "n": 1,
+        "regex_type": 0.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "street",
+        "n": 3,
+        "regex_type": 0.667,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "time",
+        "n": 1,
+        "regex_type": 0.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "url",
+        "n": 1,
+        "regex_type": 1.0,
+        "datamart_type": 1.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "year",
+        "n": 4,
+        "regex_type": 0.75,
+        "datamart_type": 0.0,
+        "llm_type": null
+      },
+      {
+        "true_type": "zip_code",
+        "n": 2,
+        "regex_type": 1.0,
+        "datamart_type": 0.0,
+        "llm_type": null
+      }
+    ],
+    "accuracy_on_own_vocabulary": {
+      "regex_type": {
+        "n": 195,
+        "accuracy": 0.667
+      },
+      "datamart_type": {
+        "n": 109,
+        "accuracy": 0.569
+      }
+    },
+    "self_agreement": {
+      "n": 50,
+      "agreement": 1.0
+    }
+  },
+  "joins": {
+    "n_labeled": 200,
+    "n_true_joins": 122,
+    "methods": [
+      {
+        "method": "name",
+        "n_proposed": 94,
+        "precision": 0.957,
+        "recall_vs_pooled": 0.738
+      },
+      {
+        "method": "value",
+        "n_proposed": 154,
+        "precision": 0.591,
+        "recall_vs_pooled": 0.746
+      },
+      {
+        "method": "normalized",
+        "n_proposed": 162,
+        "precision": 0.58,
+        "recall_vs_pooled": 0.77
+      }
+    ],
+    "pct_true_joins_missed_by_name_matching": 26.2,
+    "pct_true_joins_missed_by_raw_value_matching": 25.4
+  }
+}

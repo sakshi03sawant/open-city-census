@@ -40,6 +40,15 @@ def eval_types(cfg) -> dict | None:
         s = d[d[m].notna()]
         if len(s):
             out["accuracy"][m] = round(float((s[m].map(c) == s["true_type"].map(c)).mean()), 3)
+    # Fairer score: only columns whose true type the annotator can output at all
+    # (datamart-profiler has no count, money, percentage or NYC-specific types).
+    out["accuracy_on_own_vocabulary"] = {}
+    for m in ["regex_type", "datamart_type", "llm_type"]:
+        if types[m].notna().any():
+            can = set(types[m].dropna().map(c))
+            s = d[d[m].notna() & d["true_type"].map(c).isin(can)]
+            out["accuracy_on_own_vocabulary"][m] = {
+                "n": len(s), "accuracy": round(float((s[m].map(c) == s["true_type"].map(c)).mean()), 3)}
     for t, g in d.groupby(d["true_type"].map(c)):
         row = {"true_type": t, "n": len(g)}
         for m in ["regex_type", "datamart_type", "llm_type"]:

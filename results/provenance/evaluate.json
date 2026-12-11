@@ -1,0 +1,13 @@
+{
+  "stage": "evaluate",
+  "snapshot": "2026-12-09",
+  "git_commit": "84b0cd75f5899d8641fd918fce03388a5f1a3df0-dirty",
+  "config_hash": "b065dbb2f956",
+  "python": "3.12.16",
+  "platform": "macOS-26.6.1-arm64-arm-64bit",
+  "started_utc": "2026-12-11T00:17:17+00:00",
+  "types_labeled": 200,
+  "joins_labeled": 200,
+  "runtime_s": 0.22,
+  "finished_utc": "2026-12-11T00:17:17+00:00"
+}

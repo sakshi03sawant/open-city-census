@@ -1,0 +1,4 @@
+method,n_proposed,precision,recall_vs_pooled
+name,94,0.957,0.738
+value,154,0.591,0.746
+normalized,162,0.58,0.77
