@@ -14,7 +14,7 @@
 
 \begin{abstract}
 In 2014, Barbosa et al.\ published the only systematic study of open city data portals, based on 9,066 datasets that 20 North American cities had published on the Socrata platform by October 2013. We repeat that study twelve years later with a reproducible Spark pipeline. For every portal we crawl the full metadata through the Socrata Discovery API; for New York City we also download and profile a seeded sample of tables. We then compare the 2014 way of finding joinable datasets, matching attribute names, with value-based joins found by set containment (MinHash LSH Ensemble, the approach behind Lazo) and with joins on normalized values. We also compare rule-based, profiler-based and LLM-based semantic type annotation against hand labels.
-%ABSTRACT_RESULTS%
+Of the 20 portals, 11 are still on Socrata, 4 moved to other platforms and 4 are offline; one now redirects to Socrata's own site. The 11 remaining portals publish 12,843 assets, against 7,145 datasets in 2013. Tables are larger than in 2013 and schemas more distinct, but metadata freshness has not improved: 76\% of tables were not updated in the last 30 days (71\% in 2013). On 200 hand-labeled NYC column pairs, attribute-name matching was precise (0.96) but missed 26\% of real joins, while value containment found different joins at lower precision (0.59).
 Code and results: \url{https://github.com/sakshi03sawant/open-city-census}.
 \end{abstract}
 
@@ -66,7 +66,7 @@ Provenance on every output: snapshot id, git commit, configuration hash, runtime
 Figure~\ref{fig:pipeline} shows the seven stages. All settings live in one configuration file, and every stage writes a provenance record with the snapshot id, git commit, configuration hash, start and end time and stage-specific counts.
 
 \textbf{Stage 1: portals and metadata.} We start from the 20 portal addresses in the 2014 study's code repository and resolve where each lives today: we query the Socrata catalog on the old host, on its redirect target and on known new names. Portals whose catalog answers are crawled in full through the Discovery API (one record per asset, with description, columns, column types, views, downloads, timestamps and claimed update frequency). Raw API responses are stored with the snapshot. We count the rows of every table with a SoQL \texttt{count(*)} query; Socrata times out on this query for some very large tables, which we report as \emph{count timed out}.
-%STAGE1_DETAILS%
+Of the 9,065 datasets in the 2013 collection, 7,145 belonged to the 11 cities that are still on Socrata. We counted rows for all 7,067 tables of those portals; Socrata timed out on 522 of them (7.4\%), all very large.
 
 \textbf{Stage 2: content sample (NYC).} From the NYC tables that are not derived views we draw a seeded random sample of 400. Tables with at most 50,000 rows are downloaded whole; larger ones are sampled as five chunks of 10,000 rows at seeded random offsets, ordered by Socrata's row id so that a rerun fetches the same rows. For tables whose count timed out we first probe offsets of 50K to 20M rows to find a lower bound on their size.
 
@@ -78,13 +78,124 @@ Figure~\ref{fig:pipeline} shows the seven stages. All settings live in one confi
 
 \textbf{Stage 6: analysis.} Outputs are registered as a small star schema: \texttt{dim\_portal}, \texttt{dim\_dataset}, \texttt{dim\_column}, \texttt{fact\_profile}, \texttt{fact\_type} and \texttt{fact\_join}. The research questions are answered with SparkSQL queries over it, and figures are drawn as Vega-Lite specifications.
 
-\textbf{Stage 7: evaluation.} We hand-labeled 200 sampled columns with their true type and 200 candidate column pairs, drawn evenly from the three join methods and shuffled, as real joins or not. Automatic outputs were hidden while labeling. To estimate labeling consistency without a second annotator, the first 50 columns were labeled a second time later without looking at the first pass.
+\textbf{Stage 7: evaluation.} We hand-labeled 200 sampled columns with their true type and 200 candidate column pairs, drawn evenly from the three join methods and shuffled, as real joins or not. Automatic outputs were hidden while labeling. The first 50 columns were labeled a second time later, without looking at the first pass; Section~\ref{sec:limits} explains why this check ended up being used to find labeling errors rather than to measure consistency.
 
 \section{Results}
-%RESULTS%
+
+\subsection{RQ1: size and growth}
+Table~\ref{tab:portals} summarizes what happened to the 20 portals. Eleven are still on Socrata, under the same or a new host name. Boston moved to CKAN, Madison, Raleigh and Baltimore to ArcGIS Hub, Redmond's address now redirects to Socrata's own site, and four small cities (De Leon, Wellington, Salt Lake City and Weatherford) no longer answer at all. The four cities that left Socrata accounted for 1,759 of the 9,065 datasets in 2013, so the comparisons below cover the cities that stayed.
+
+Growth is uneven. Austin, Oakland and Edmonton publish 5--10 times more assets than in 2013, while Seattle and Kansas City publish fewer than a third as many. NYC holds about the same number of tables (2,426 vs.\ 2,411). The Spearman correlation between a city's 2013 and 2026 counts is only $\rho=0.56$ ($p=0.07$), so the size of a portal in 2013 says little about its size today. Only 55\% of assets are tables; the rest are maps, filtered views, charts, files and stories, and 30\% are derived views of another table.
+
+Tables have grown (Figure~\ref{fig:sizes}): 49\% have fewer than 1,000 rows (65\% in 2013) and 6.6\% have more than a million (0.3\% in 2013); the 522 tables whose count timed out are larger still and are not in these shares. 69\% of tables have fewer than 20 columns (80\% in 2013).
+
+\begin{table}[t]
+\caption{The 20 portals of the 2014 study in December 2026. Assets and tables for portals still on Socrata.}
+\label{tab:portals}
+\small
+\begin{tabular}{lrrrl}
+\toprule
+City & 2013 & Assets & Tables & Status 2026\\
+\midrule
+New York City & 2,411 & 3,047 & 2,426 & Socrata\\
+Kansas City & 1,132 & 371 & 193 & Socrata\\
+Seattle & 1,044 & 692 & 148 & Socrata\\
+Chicago & 954 & 2,047 & 928 & Socrata\\
+Baltimore & 843 & -- & -- & ArcGIS Hub\\
+San Francisco & 682 & 1,233 & 674 & Socrata\\
+Raleigh & 503 & -- & -- & ArcGIS Hub\\
+Edmonton & 395 & 2,096 & 1,426 & Socrata\\
+Boston & 355 & -- & -- & CKAN\\
+Austin & 216 & 2,169 & 668 & Socrata\\
+Oakland & 98 & 739 & 313 & Socrata\\
+Somerville & 81 & 55 & 35 & Socrata\\
+Weatherford & 71 & -- & -- & offline\\
+Honolulu & 66 & 95 & 46 & Socrata\\
+New Orleans & 66 & 299 & 210 & Socrata\\
+Madison & 58 & -- & -- & ArcGIS Hub\\
+Salt Lake City & 39 & -- & -- & offline\\
+Wellington & 30 & -- & -- & offline\\
+De Leon & 12 & -- & -- & offline\\
+Redmond & 9 & -- & -- & redirects\\
+\midrule
+Total & 9,065 & 12,843 & 7,067 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/rq1_table_sizes.png}
+\caption{Table sizes in rows, 2013~\cite{barbosa2014} vs.\ 2026.}
+\label{fig:sizes}
+\end{figure}
+
+\subsection{RQ2: content}
+Judged from column names and Socrata column types, 37\% of tables have a spatial attribute and 62\% a temporal one. In the 394 profiled NYC tables, where we see the values, the shares are 51\% and 53\%. Figure~\ref{fig:types} shows how often each semantic type occurs: categorical labels (75\% of tables), counts (67\%) and identifiers (47\%) are the most common, and the borough is the most common geographic attribute (38\% of tables), ahead of ZIP codes (24\%) and coordinates (20\%).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/rq2_type_prevalence.png}
+\caption{Share of the 394 profiled NYC tables that contain each semantic type (rule-based annotator).}
+\label{fig:types}
+\end{figure}
+
+\subsection{RQ3: quality and freshness}
+12\% of tables have a description shorter than ten words; the share ranges from 3\% in Chicago and Somerville to 78\% in Honolulu. 76\% of tables were not updated in the 30 days before our snapshot, compared with 71\% that did not change during the 30-day window in 2013. 31\% of tables are older than the update frequency their metadata claims allows; in Chicago and Kansas City it is over 70\%. Sparseness has barely changed: in NYC, 65\% of tables have at most 10\% empty values (63\% in 2013), and only 2.5\% of tables have mostly empty columns.
+
+\subsection{RQ4: joinability}
+\textbf{Schemas.} Figure~\ref{fig:clusters} repeats the schema clustering of~\cite{barbosa2014}. Schemas are more distinct than in 2013: in NYC, 85\% of the initial clusters remain separate at similarity 1.0, compared with 46\% in 2013, and in most cities the figure is above 75\%. Chicago (68\%) and Edmonton (66\%) have the most identical schemas, mostly series of tables published per year.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/rq4_schema_clusters.png}
+\caption{Share of schema clusters remaining as the Jaccard similarity threshold drops (replication of Figure~10 of~\cite{barbosa2014}).}
+\label{fig:clusters}
+\end{figure}
+
+\textbf{Methods compared.} Over the 394 NYC tables, the three methods propose 38,481 distinct candidate column pairs. Exact containment of at least 0.8 confirms 31\% of the 8,704 pairs found by name, 48\% of the 26,869 found by value containment and 44\% of the 31,750 found after normalization. 81\% of the pairs whose values are contained have different attribute names, so the 2014 method cannot see them, and normalization adds 1,476 joinable pairs that raw values miss. Most joinable pairs share an administrative geography: council district, community board, census tract or ZIP code. 71\% of the sampled tables can be joined with at least one other sampled table.
+
+\textbf{Against hand labels.} Table~\ref{tab:joineval} scores the methods on 200 hand-labeled pairs, of which 122 are real joins. Name matching is almost always right when it proposes a pair (precision 0.96), but it misses 26\% of the real joins. Value containment finds about as many real joins, many of them with different names, but 41\% of its proposals are coincidental overlaps, typically small sets of numbers such as days of the month or district numbers that happen to fall in the same range. Normalization raises recall slightly (0.77) at the same precision.
+
+\begin{table}[t]
+\caption{Join discovery on 200 hand-labeled NYC column pairs (122 real joins). Recall is measured against all real joins in the labeled set.}
+\label{tab:joineval}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Method & Proposed & Precision & Recall\\
+\midrule
+Attribute names (2014) & 94 & 0.96 & 0.74\\
+Value containment (LSH Ensemble) & 154 & 0.59 & 0.75\\
+Normalized values & 162 & 0.58 & 0.77\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Semantic types.} On the 200 hand-labeled columns, the rule-based annotator assigns the correct type to 65\% and datamart-profiler to 31\%. The comparison is unfair to datamart-profiler, which has no types for counts, money or percentages, nor for NYC identifiers such as BBL; on the 109 columns whose true type it can output, it is right 57\% of the time (rule-based: 67\% on 195 columns). Both annotators do well on dates and coordinates; the rule-based one is strong on counts (87\%) and NYC geographies, and weak on money (31\%) and organizations (0\%). We could not run the LLM annotator in time for this report (Section~\ref{sec:limits}).
+
+\subsection{RQ5: use}
+Socrata now reports lifetime view and download totals, which have accumulated for up to twelve years and include automated traffic; by that measure 99\% of tables have more than 100 views. Last month's views are the fairer comparison with the 2013 counts: 45\% of tables had more than 100 views in the past month, close to the 43\% of 2013. Use is only weakly related to the quality measures (Spearman, all $p<0.01$): tables updated more recently get more views ($\rho=-0.17$ with days since the last update), wider tables more downloads ($\rho=0.18$), and the description length hardly matters ($\rho=0.05$). Among the profiled NYC tables, those that join with more other tables are downloaded more ($\rho=0.29$, $n=394$).
+
 
 \section{Discussion and limitations}
-%DISCUSSION%
+\label{sec:limits}
+\textbf{What has changed.} Open city data has not disappeared, but it has consolidated: the large portals grew or held steady, while small cities and some large ones moved to other platforms or went offline, which makes a single-platform study like~\cite{barbosa2014} increasingly incomplete. Tables are larger and schemas more distinct, but metadata quality (descriptions, freshness against claimed frequency) has not improved, and stale tables remain the majority.
+
+\textbf{Name vs.\ value joins.} The two families of methods are complementary rather than competing. Name matching is precise but blind to joins between differently named columns, which are the majority of value-confirmed joins. Value containment sees those joins but needs a filter for small, generic value sets; requiring a key-like semantic type on both sides, or weighting overlaps by how rare the shared values are, would remove most of its false positives.
+
+\textbf{Limitations.}
+\begin{itemize}
+\item \emph{Coverage.} Content-level analysis covers 394 NYC tables (5.0 million rows); 70 large tables were sampled as five chunks of 10,000 rows, which underestimates the distinct values of their columns. Six downloads failed.
+\item \emph{Row counts.} Socrata timed out counting the rows of 522 very large tables, so the size distribution understates the largest tables.
+\item \emph{Use metrics.} The 2013 study does not say over which period views and downloads were counted, so the comparison of use is approximate.
+\item \emph{LLM annotator.} The pipeline supports LLM type annotation (Claude Haiku 5.5, cached responses), but no API credentials were available in time for this snapshot, so the type comparison covers the rule-based and profiler annotators only.
+\item \emph{Rule-based annotator.} We refined its rules (thousands separators, suppression markers such as ``*'', counts vs.\ identifiers) after inspecting a few of the downloaded NYC tables, some of which also contributed labeled columns. Its accuracy may therefore be somewhat optimistic.
+\item \emph{Labels.} All labels come from one annotator, the author. A defect in the labeling page (the Enter key could pick the first visible type instead of the intended one) affected the first-pass type labels of 26 columns, which were found by comparing with the second pass and corrected before scoring. Because the corrections came after the second pass, the self-agreement on 50 columns (100\% after correction, 48\% before) does not measure labeling consistency. The join labels were not affected.
+\item \emph{Semantic joins.} We approximate semantic joins with value normalization; embedding-based methods such as DeepJoin~\cite{deepjoin} were out of scope.
+\end{itemize}
+
+\textbf{Future work.} Natural next steps are to run the LLM annotator, extend the content analysis to all eleven Socrata portals on a Dataproc cluster, add the cities that moved to CKAN and ArcGIS Hub through their own APIs, and evaluate embedding-based semantic joins on the same labeled pairs.
 
 \section{Author contributions}
 This was a solo project. Sakshi Sawant designed the study, built the pipeline, ran the experiments, labeled the evaluation samples and wrote the report.
