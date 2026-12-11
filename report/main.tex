@@ -14,7 +14,7 @@
 
 \begin{abstract}
 In 2014, Barbosa et al.\ published the only systematic study of open city data portals, based on 9,066 datasets that 20 North American cities had published on the Socrata platform by October 2013. We repeat that study twelve years later with a reproducible Spark pipeline. For every portal we crawl the full metadata through the Socrata Discovery API; for New York City we also download and profile a seeded sample of tables. We then compare the 2014 way of finding joinable datasets, matching attribute names, with value-based joins found by set containment (MinHash LSH Ensemble, the approach behind Lazo) and with joins on normalized values. We also compare rule-based, profiler-based and LLM-based semantic type annotation against hand labels.
-Of the 20 portals, 11 are still on Socrata, 4 moved to other platforms and 4 are offline; one now redirects to Socrata's own site. The 11 remaining portals publish 12,843 assets, against 7,145 datasets in 2013. Tables are larger than in 2013 and schemas more distinct, but metadata freshness has not improved: 76\% of tables were not updated in the last 30 days (71\% in 2013). On 200 hand-labeled NYC column pairs, attribute-name matching was precise (0.96) but missed 26\% of real joins, while value containment found different joins at lower precision (0.59).
+Of the 20 portals, 11 are still on Socrata, 4 moved to other platforms and 4 are offline; one now redirects to Socrata's own site. The 11 remaining portals publish 12,843 assets, against 7,145 datasets in 2013. Tables are larger than in 2013 and schemas more distinct, but metadata freshness has not improved: 76\% of tables were not updated in the last 30 days (71\% in 2013). On hand-labeled NYC column pairs, attribute-name matching was precise (estimated precision 0.93) but found only about half of the real joins (recall 0.47), while value-based methods found more of them at much lower precision (0.40).
 Code and results: \url{https://github.com/sakshi03sawant/open-city-census}.
 \end{abstract}
 
@@ -78,7 +78,7 @@ Of the 9,065 datasets in the 2013 collection, 7,145 belonged to the 11 cities th
 
 \textbf{Stage 6: analysis.} Outputs are registered as a small star schema: \texttt{dim\_portal}, \texttt{dim\_dataset}, \texttt{dim\_column}, \texttt{fact\_profile}, \texttt{fact\_type} and \texttt{fact\_join}. The research questions are answered with SparkSQL queries over it, and figures are drawn as Vega-Lite specifications.
 
-\textbf{Stage 7: evaluation.} We hand-labeled 200 sampled columns with their true type and 200 candidate column pairs, drawn evenly from the three join methods and shuffled, as real joins or not. Automatic outputs were hidden while labeling. The first 50 columns were labeled a second time later, without looking at the first pass; Section~\ref{sec:limits} explains why this check ended up being used to find labeling errors rather than to measure consistency.
+\textbf{Stage 7: evaluation.} We hand-labeled 200 sampled columns with their true type and 200 candidate column pairs, drawn evenly from the three join methods and shuffled, as real joins or not. Because this over-samples pairs found by name, we weight each labeled pair by the population-to-sample ratio of its stratum (the set of methods that found it) to estimate precision and recall over all 38,481 candidate pairs, with 95\% intervals from a stratified bootstrap (2,000 resamples). Automatic outputs were hidden while labeling. The first 50 columns were labeled a second time later, without looking at the first pass; Section~\ref{sec:limits} explains why this check ended up being used to find labeling errors rather than to measure consistency.
 
 \section{Results}
 
@@ -155,22 +155,25 @@ Judged from column names and Socrata column types, 37\% of tables have a spatial
 
 \textbf{Methods compared.} Over the 394 NYC tables, the three methods propose 38,481 distinct candidate column pairs. Exact containment of at least 0.8 confirms 31\% of the 8,704 pairs found by name, 48\% of the 26,869 found by value containment and 44\% of the 31,750 found after normalization. 81\% of the pairs whose values are contained have different attribute names, so the 2014 method cannot see them, and normalization adds 1,476 joinable pairs that raw values miss. Most joinable pairs share an administrative geography: council district, community board, census tract or ZIP code. 71\% of the sampled tables can be joined with at least one other sampled table.
 
-\textbf{Against hand labels.} Table~\ref{tab:joineval} scores the methods on 200 hand-labeled pairs, of which 122 are real joins. Name matching is almost always right when it proposes a pair (precision 0.96), but it misses 26\% of the real joins. Value containment finds about as many real joins, many of them with different names, but 41\% of its proposals are coincidental overlaps, typically small sets of numbers such as days of the month or district numbers that happen to fall in the same range. Normalization raises recall slightly (0.77) at the same precision.
+\textbf{Against hand labels.} Table~\ref{tab:joineval} scores the methods against the hand labels. The raw columns count the 200 labeled pairs, of which 122 are real joins. The labeled sample over-represents pairs found by name (47\% of the sample vs.\ 23\% of all candidates), so the weighted columns, which reweight each pair to the population of 38,481 candidates, are the estimates that generalize. By that estimate, about 44\% of all candidate pairs are real joins.
 
-\begin{table}[t]
-\caption{Join discovery on 200 hand-labeled NYC column pairs (122 real joins). Recall is measured against all real joins in the labeled set.}
+Name matching is almost always right when it proposes a pair (precision 0.93), but it finds fewer than half of the real joins (recall 0.47). Value containment finds more of them (0.63), many with different names, but six in ten of its proposals are coincidental overlaps (precision 0.40), typically small sets of numbers such as district numbers and counts that happen to fall in the same range. Normalization raises recall to 0.75 at the same precision. The weighted estimates are less certain than the raw ones: two of the seven strata have only one or two labeled pairs, which the intervals reflect.
+
+\begin{table*}[t]
+\caption{Join discovery against hand labels. Raw: on the 200 labeled pairs (122 real joins). Weighted: estimated over all 38,481 candidate pairs, with 95\% bootstrap intervals.}
 \label{tab:joineval}
 \small
-\begin{tabular}{lrrr}
+\begin{tabular}{lrrrr}
 \toprule
-Method & Proposed & Precision & Recall\\
+& \multicolumn{2}{c}{Raw (labeled set)} & \multicolumn{2}{c}{Weighted (all candidates)}\\
+Method & Prec. & Rec. & Precision & Recall\\
 \midrule
-Attribute names (2014) & 94 & 0.96 & 0.74\\
-Value containment (LSH Ensemble) & 154 & 0.59 & 0.75\\
-Normalized values & 162 & 0.58 & 0.77\\
+Names (2014) & 0.96 & 0.74 & 0.93 {\scriptsize [0.86, 0.98]} & 0.47 {\scriptsize [0.41, 0.56]}\\
+Value containment & 0.59 & 0.75 & 0.40 {\scriptsize [0.32, 0.48]} & 0.63 {\scriptsize [0.55, 0.70]}\\
+Normalized values & 0.58 & 0.77 & 0.40 {\scriptsize [0.33, 0.48]} & 0.75 {\scriptsize [0.70, 0.80]}\\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \textbf{Semantic types.} On the 200 hand-labeled columns, the rule-based annotator assigns the correct type to 65\% and datamart-profiler to 31\%. The comparison is unfair to datamart-profiler, which has no types for counts, money or percentages, nor for NYC identifiers such as BBL; on the 109 columns whose true type it can output, it is right 57\% of the time (rule-based: 67\% on 195 columns). Both annotators do well on dates and coordinates; the rule-based one is strong on counts (87\%) and NYC geographies, and weak on money (31\%) and organizations (0\%). We could not run the LLM annotator in time for this report (Section~\ref{sec:limits}).
 
@@ -182,7 +185,7 @@ Socrata now reports lifetime view and download totals, which have accumulated fo
 \label{sec:limits}
 \textbf{What has changed.} Open city data has not disappeared, but it has consolidated: the large portals grew or held steady, while small cities and some large ones moved to other platforms or went offline, which makes a single-platform study like~\cite{barbosa2014} increasingly incomplete. Tables are larger and schemas more distinct, but metadata quality (descriptions, freshness against claimed frequency) has not improved, and stale tables remain the majority.
 
-\textbf{Name vs.\ value joins.} The two families of methods are complementary rather than competing. Name matching is precise but blind to joins between differently named columns, which are the majority of value-confirmed joins. Value containment sees those joins but needs a filter for small, generic value sets; requiring a key-like semantic type on both sides, or weighting overlaps by how rare the shared values are, would remove most of its false positives.
+\textbf{Name vs.\ value joins.} The two families of methods are complementary rather than competing. Name matching is precise but blind to joins between differently named columns: an estimated half of all real joins. Value containment sees those joins but needs a filter for small, generic value sets; requiring a key-like semantic type on both sides, or weighting overlaps by how rare the shared values are, could remove many of its false positives; we did not test this.
 
 \textbf{Limitations.}
 \begin{itemize}

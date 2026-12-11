@@ -1,4 +1,6 @@
-# Slides: Open Urban Data in 2026 (7 minutes, 9 slides)
+# Slides: Open Urban Data in 2026 (7 minutes)
+
+The final deck is [open_city_census_slides.pptx](open_city_census_slides.pptx) (10 slides); its speaker notes supersede this early outline.
 
 Figures are in `report/figures/`. Speaker notes run about 45 seconds per slide.
 
@@ -70,17 +72,17 @@ Crawl metadata → Download NYC sample → Profile (Spark) → Annotate types �
 ---
 
 ## 8. Evaluation against hand labels
-200 join pairs (122 real joins):
+200 labeled join pairs (122 real joins), weighted to all 38,481 candidate pairs:
 
 | Method | Precision | Recall |
 |---|---|---|
-| Names (2014) | 0.96 | 0.74 |
-| Value containment | 0.59 | 0.75 |
-| Normalized values | 0.58 | 0.77 |
+| Names (2014) | 0.93 | 0.47 |
+| Value containment | 0.40 | 0.63 |
+| Normalized values | 0.40 | 0.75 |
 
 200 column types: rule-based 65% correct; datamart-profiler 31% overall, 57% on the types it supports.
 
-*Notes:* "Name matching is precise but misses a quarter of real joins. Value methods find different joins but propose many coincidental overlaps, like small sets of numbers. The two are complementary, and a key-type filter would fix most value false positives."
+*Notes:* "Weighted to all candidate pairs, name matching is almost always right but finds fewer than half of the real joins. Value methods find more, but six in ten of their proposals are coincidences."
 
 ---
 

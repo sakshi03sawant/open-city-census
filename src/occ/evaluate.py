@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 
+import numpy as np
 import pandas as pd
 
 from occ.common import ROOT, load_config, provenance, results_dir, snapshot_dir
@@ -87,8 +88,68 @@ def eval_joins(cfg) -> dict | None:
     if len(true):
         out["pct_true_joins_missed_by_name_matching"] = round(100 * float((~true["found_by_name"]).mean()), 1)
         out["pct_true_joins_missed_by_raw_value_matching"] = round(100 * float((~true["found_by_value"]).mean()), 1)
-    pd.DataFrame(out["methods"]).to_csv(results_dir() / "eval_join_methods.csv", index=False)
+    out["weighted"] = weighted_join_estimates(cfg, lab)
+    rows = []
+    for r in out["methods"]:
+        w = out["weighted"]["methods"].get(r["method"], {}) if out["weighted"] else {}
+        rows.append({**r, **{f"weighted_{k}": v for k, v in w.items()}})
+    pd.DataFrame(rows).to_csv(results_dir() / "eval_join_methods.csv", index=False)
     return out
+
+
+METHODS = ["found_by_name", "found_by_value", "found_by_normalized"]
+
+
+def _estimates(lab: pd.DataFrame) -> dict:
+    t = lab["w"] * lab["truth"]
+    total_true = t.sum()
+    res = {}
+    for m in METHODS:
+        f = lab[m]
+        res[m.replace("found_by_", "")] = (float(t[f].sum() / lab["w"][f].sum()), float(t[f].sum() / total_true))
+    return res
+
+
+def weighted_join_estimates(cfg, lab: pd.DataFrame, n_boot: int = 2000, seed: int = 11) -> dict | None:
+    """Precision and recall over all candidate pairs, not just the labeled sample.
+
+    The labeled pairs were drawn evenly from the three methods, so pairs found by
+    name are over-represented compared with the population of candidate pairs.
+    Each pair belongs to one stratum (which methods found it); weighting every
+    labeled pair by population size / sample size of its stratum gives
+    Horvitz-Thompson style estimates. A stratified bootstrap gives 95% intervals.
+    """
+    p = snapshot_dir(cfg) / "joins" / "column_pairs.parquet"
+    if not p.exists():
+        return None
+    pairs = pd.read_parquet(p, columns=METHODS)
+    key = lambda d: d[METHODS].astype(int).astype(str).agg("".join, axis=1)
+    pop = key(pairs).value_counts()
+    lab = lab.copy()
+    lab["stratum"] = key(lab)
+    smp = lab["stratum"].value_counts()
+    lab["w"] = lab["stratum"].map(pop / smp)
+    point = _estimates(lab)
+    rng = np.random.default_rng(seed)
+    groups = [g for _, g in lab.groupby("stratum")]
+    boots = {k: [] for k in point}
+    for _ in range(n_boot):
+        b = pd.concat([g.iloc[rng.integers(0, len(g), len(g))] for g in groups])
+        if not b["truth"].any():
+            continue
+        for k, v in _estimates(b).items():
+            boots[k].append(v)
+    methods = {}
+    for k, (prec, rec) in point.items():
+        arr = np.array(boots[k])
+        pl, ph = np.nanpercentile(arr[:, 0], [2.5, 97.5])
+        rl, rh = np.nanpercentile(arr[:, 1], [2.5, 97.5])
+        methods[k] = {"precision": round(prec, 3), "precision_ci95": [round(float(pl), 3), round(float(ph), 3)],
+                      "recall": round(rec, 3), "recall_ci95": [round(float(rl), 3), round(float(rh), 3)]}
+    return {"n_candidate_pairs": int(len(pairs)),
+            "strata": {s: {"population": int(pop.get(s, 0)), "labeled": int(smp.get(s, 0))} for s in sorted(pop.index)},
+            "est_share_of_candidates_that_are_joins": round(float((lab["w"] * lab["truth"]).sum() / lab["w"].sum()), 3),
+            "methods": methods}
 
 
 def main(argv=None):
