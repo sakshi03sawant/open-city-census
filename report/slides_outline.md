@@ -36,7 +36,7 @@ Crawl metadata → Download NYC sample → Profile (Spark) → Annotate types �
 
 ## 4. What happened to the 20 portals (Table 1)
 - 11 still on Socrata; 4 moved (Boston to CKAN; Madison, Raleigh, Baltimore to ArcGIS Hub); 4 offline; Redmond redirects to Socrata's own site
-- 12,843 assets today vs. 7,145 datasets in 2013 for the same cities
+- 7,067 tables today vs. 7,145 in 2013 for the same cities (12,843 assets in all)
 - Growth is uneven: Austin ×10, Oakland ×7.5; Seattle and Kansas City fewer than a third as many
 
 *Notes:* "The 2014 study assumed one platform. Today, almost half the cities have moved or disappeared, so a single-platform census no longer covers the landscape."
@@ -87,7 +87,7 @@ Crawl metadata → Download NYC sample → Profile (Spark) → Annotate types �
 ---
 
 ## 9. Takeaways and limitations
-- The landscape consolidated: big portals grew, small ones moved or vanished
+- The landscape consolidated: table counts held steady overall, some cities tripled and others shrank, and 9 of 20 moved or vanished
 - Metadata quality didn't improve
 - Combine name and value methods for join discovery
 - Limitations: NYC-only content sample; 522 row counts timed out; LLM annotator not run; one annotator for the labels
